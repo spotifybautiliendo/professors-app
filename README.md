@@ -1,36 +1,130 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Professors App (MVP)
 
-## Getting Started
+Aplicacion web para profesores independientes y academias.
+Objetivo del MVP: centralizar alumnos, cobros recurrentes y operacion diaria en una sola herramienta.
 
-First, run the development server:
+## Fuente de verdad de base de datos
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+La referencia oficial del esquema actual esta en `db.md`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Estado actual documentado en `db.md`:
+- 6 tablas en `public`
+- RLS habilitado en todas las tablas
+- Policies CRUD por tenant/profesor en cada tabla
+- Indices y foreign keys ya definidos
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Tablas actuales:
+- `professors`
+- `students`
+- `mp_accounts`
+- `plans`
+- `subscriptions`
+- `payments`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Stack
 
-## Learn More
+- Next.js (App Router)
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Supabase (Auth + Postgres + RLS)
 
-To learn more about Next.js, take a look at the following resources:
+## Alcance funcional del MVP
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Ya implementado
+- Auth con email/password (`/login`, `/register`, `/forgot-password`)
+- Estructura principal de app con sidebar
+- Modulo `Alumnos` conectado a Supabase:
+  - listar
+  - crear
+  - editar
+  - activar/inactivar
+  - eliminar
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Placeholder (a construir luego)
+Estas secciones existen en UI pero hoy son placeholder:
+- `Dashboard`
+- `Clases`
+- `Suscripciones`
+- `Settings`
+- `Plan y Facturacion`
+- `Ayuda`
 
-## Deploy on Vercel
+## Rutas actuales
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Rutas publicas de auth:
+- `/login`
+- `/register`
+- `/forgot-password`
+- `/auth/confirm`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Rutas privadas (layout de app):
+- `/dashboard`
+- `/alumnos`
+- `/clases`
+- `/suscripciones`
+- `/settings`
+- `/billing`
+- `/help`
+
+Nota: estas rutas estan disponibles y navegables; varias son placeholder por decision de roadmap.
+
+## Sidebar actual
+
+Items visibles hoy:
+- Dashboard
+- Alumnos
+- Clases
+- Suscripciones
+
+Las secciones `Settings`, `Plan y Facturacion` y `Ayuda` existen como paginas, pero no estan en el menu principal todavia.
+
+## Estructura App Router
+
+Se usa route group `app/(app)` para el area autenticada.
+
+Ejemplos reales:
+- `app/(app)/dashboard/page.tsx`
+- `app/(app)/alumnos/page.tsx`
+- `app/(app)/clases/page.tsx`
+- `app/(app)/suscripciones/page.tsx`
+- `app/(app)/settings/page.tsx`
+- `app/(app)/billing/page.tsx`
+- `app/(app)/help/page.tsx`
+
+Loading UI:
+- Hoy solo existe `app/(app)/alumnos/loading.tsx`
+- El resto de `loading.tsx` se agregara cuando cada modulo se implemente
+
+## Modelo de datos (resumen)
+
+### `professors`
+Perfil del profesor (tenant principal).
+
+### `students`
+Alumnos del profesor. Relacion 1:N con `professors`.
+
+### `mp_accounts`
+Cuenta de Mercado Pago conectada por profesor (multi-merchant).
+
+### `plans`
+Planes de cobro, con dos scopes:
+- `saas_professor`
+- `professor_student`
+
+### `subscriptions`
+Suscripciones para ambos scopes (SaaS y cobro profesor->alumno).
+
+### `payments`
+Eventos/pagos registrados para metricas y trazabilidad.
+
+Para columnas, constraints, indices y policies exactas, ver `db.md`.
+
+## Estado de sincronizacion
+
+Este README describe:
+- lo que existe hoy en codigo
+- lo que esta placeholder y se construira luego
+- el esquema real de datos tomando `db.md` como referencia
+
+Si cambia la DB en Supabase, primero regenerar/actualizar `db.md` y luego actualizar este README.

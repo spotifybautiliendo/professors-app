@@ -18,12 +18,23 @@ export function AlumnosClient({ students }: AlumnosClientProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold">Alumnos</h1>
-          <Badge variant="secondary">{students.length}</Badge>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold">Alumnos</h1>
+            <Badge className="bg-orange-100 text-orange-700" variant="outline">
+              {students.length}
+            </Badge>
+          </div>
+          <p className="text-muted-foreground text-sm">
+            Gestion y seguimiento de tus alumnos.
+          </p>
         </div>
-        <Button onClick={() => setFormOpen(true)}>
+        <Button
+          onClick={() => setFormOpen(true)}
+          size="sm"
+          className="bg-orange-500 text-white hover:bg-orange-600"
+        >
           <Plus className="h-4 w-4" />
           Nuevo Alumno
         </Button>

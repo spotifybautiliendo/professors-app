@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import {
-  Calendar,
   CreditCard,
   LayoutDashboard,
   Users,
@@ -30,11 +29,11 @@ const navItems = [
     url: "/alumnos",
     icon: Users,
   },
-  {
-    title: "Clases",
-    url: "/clases",
-    icon: Calendar,
-  },
+  // {
+  //   title: "Clases",
+  //   url: "/clases",
+  //   icon: Calendar,
+  // },
   {
     title: "Suscripciones",
     url: "/suscripciones",
