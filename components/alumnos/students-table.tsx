@@ -108,7 +108,11 @@ export function StudentsTable({ students }: StudentsTableProps) {
                   <Badge
                     variant={student.status === "active" ? "default" : "secondary"}
                   >
-                    {student.status === "active" ? "Activo" : "Inactivo"}
+                    {student.status === "active"
+                      ? "Activo"
+                      : student.status === "paused"
+                        ? "Pausado"
+                        : "Inactivo"}
                   </Badge>
                 </TableCell>
                 <TableCell>

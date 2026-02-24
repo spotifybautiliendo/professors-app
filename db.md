@@ -1,6 +1,9 @@
 # DB Context (`public`)
 Generado: 2026-02-19 20:21:20 UTC
 
+> Nota: este snapshot refleja el estado previo a V2. Para grupos/importacion/perfiles extendidos,
+> aplicar `database-sql-v2-groups-import.sql`.
+
 - Tablas: 6
 - Foreign Keys: 10
 - Índices (sin PK): 23

@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   CreditCard,
+  FolderOpen,
   LayoutDashboard,
   Users,
 } from "lucide-react"
@@ -28,6 +29,11 @@ const navItems = [
     title: "Alumnos",
     url: "/alumnos",
     icon: Users,
+  },
+  {
+    title: "Grupos",
+    url: "/grupos",
+    icon: FolderOpen,
   },
   // {
   //   title: "Clases",

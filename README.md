@@ -13,6 +13,10 @@ Estado actual documentado en `db.md`:
 - Policies CRUD por tenant/profesor en cada tabla
 - Indices y foreign keys ya definidos
 
+Extension V2 en implementacion:
+- ver `database-sql-v2-groups-import.sql`
+- agrega tablas para `student_profiles`, `training_groups`, `student_group_memberships` e `import_runs`
+
 Tablas actuales:
 - `professors`
 - `students`
@@ -40,6 +44,10 @@ Tablas actuales:
   - editar
   - activar/inactivar
   - eliminar
+  - importar Excel inicial de alumnos (`.xlsx`, `.xls`, `.csv`)
+- Modulo `Grupos` conectado a Supabase:
+  - crear/editar/archivar grupos por profesor
+  - asignar alumnos a multiples grupos activos
 
 ### Placeholder (a construir luego)
 Estas secciones existen en UI pero hoy son placeholder:
@@ -61,6 +69,7 @@ Rutas publicas de auth:
 Rutas privadas (layout de app):
 - `/dashboard`
 - `/alumnos`
+- `/grupos`
 - `/clases`
 - `/suscripciones`
 - `/settings`
@@ -74,6 +83,7 @@ Nota: estas rutas estan disponibles y navegables; varias son placeholder por dec
 Items visibles hoy:
 - Dashboard
 - Alumnos
+- Grupos
 - Clases
 - Suscripciones
 
@@ -86,6 +96,7 @@ Se usa route group `app/(app)` para el area autenticada.
 Ejemplos reales:
 - `app/(app)/dashboard/page.tsx`
 - `app/(app)/alumnos/page.tsx`
+- `app/(app)/grupos/page.tsx`
 - `app/(app)/clases/page.tsx`
 - `app/(app)/suscripciones/page.tsx`
 - `app/(app)/settings/page.tsx`

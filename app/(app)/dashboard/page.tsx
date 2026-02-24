@@ -292,6 +292,15 @@ export default async function DashboardPage({
 
   const currentMonthRevenue = monthSeries[monthSeries.length - 1]?.amount ?? 0
   const maxRevenue = Math.max(1, ...monthSeries.map((m) => m.amount))
+  const chartMax = Math.max(20_000, Math.ceil((maxRevenue * 1.02) / 20_000) * 20_000)
+  const yAxisTicks = Array.from({ length: 5 }, (_, index) =>
+    Math.round(chartMax - (chartMax / 4) * index)
+  )
+  const totalSixMonthsRevenue = monthSeries.reduce((acc, month) => acc + month.amount, 0)
+  const bestMonth = monthSeries.reduce(
+    (best, month) => (month.amount > best.amount ? month : best),
+    monthSeries[0] ?? { label: "-", amount: 0 }
+  )
 
   const subscriptionStatusCounts = {
     active: 0,
@@ -433,31 +442,83 @@ export default async function DashboardPage({
 
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="rounded-xl border p-4 xl:col-span-2">
-          <h2 className="text-base font-semibold">Ingresos ultimos 6 meses</h2>
-          <p className="text-muted-foreground mb-4 text-sm">
-            Suma mensual de pagos cobrados.
-          </p>
-          <div className="mx-auto w-full max-w-3xl">
-            <div className="grid h-56 grid-cols-6 items-end gap-2 sm:gap-4">
-              {monthSeries.map((month) => (
-                <div
-                  key={month.label}
-                  className="flex h-full flex-col items-center justify-end gap-2"
-                >
-                  <div className="text-muted-foreground text-xs">
-                    {formatCurrency(month.amount)}
-                  </div>
-                  <div className="bg-muted/70 flex h-40 w-full items-end justify-center rounded-md">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">Ingresos ultimos 6 meses</h2>
+              <p className="text-muted-foreground text-sm">
+                Suma mensual de pagos cobrados.
+              </p>
+            </div>
+            <div className="flex gap-2 text-xs">
+              <div className="rounded-md border bg-orange-50 px-2 py-1">
+                <span className="text-muted-foreground">Total 6M: </span>
+                <span className="font-semibold text-orange-700">
+                  {formatCurrency(totalSixMonthsRevenue)}
+                </span>
+              </div>
+              <div className="rounded-md border bg-orange-50 px-2 py-1">
+                <span className="text-muted-foreground">Pico: </span>
+                <span className="font-semibold text-orange-700 uppercase">
+                  {bestMonth.label} {formatCurrency(bestMonth.amount)}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-3xl rounded-xl border bg-gradient-to-b from-orange-50/50 to-background p-4">
+            <div className="flex gap-3">
+              <div className="text-muted-foreground relative h-60 w-16 shrink-0 text-[11px]">
+                <div className="absolute inset-0 grid grid-rows-5">
+                  {yAxisTicks.map((tick, index) => (
                     <div
-                      className="w-6 rounded-sm bg-orange-500 sm:w-8"
-                      style={{ height: `${Math.max((month.amount / maxRevenue) * 100, 4)}%` }}
-                    />
-                  </div>
-                  <div className="text-muted-foreground text-xs uppercase">
-                    {month.label}
-                  </div>
+                      key={tick}
+                      className={`flex items-start justify-end ${
+                        index === yAxisTicks.length - 1 ? "items-end" : ""
+                      }`}
+                    >
+                      {formatCurrency(tick)}
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+              <div className="relative flex-1">
+                <div className="pointer-events-none absolute inset-0 grid grid-rows-5">
+                  {yAxisTicks.map((tick) => (
+                    <div key={`line-${tick}`} className="border-b border-dashed border-orange-200/70" />
+                  ))}
+                </div>
+                <div className="relative grid h-60 grid-cols-6 items-end gap-2 border-l border-orange-200/80 pt-2 pl-2 sm:gap-4">
+                  {monthSeries.map((month) => (
+                    <div
+                      key={month.label}
+                      className="relative z-10 flex h-full flex-col items-center justify-end gap-2"
+                    >
+                      <div className="bg-muted/50 flex h-44 w-full items-end justify-center rounded-md border border-orange-100/70 px-1 pb-1">
+                        <div
+                          className={`w-full rounded-t-md bg-gradient-to-t from-orange-600 to-orange-400 ${
+                            month.amount === bestMonth.amount && month.amount > 0
+                              ? "ring-2 ring-orange-300/80"
+                              : ""
+                          }`}
+                          style={{ height: `${Math.max((month.amount / chartMax) * 100, 4)}%` }}
+                        >
+                          <div
+                            className={`-translate-y-full rounded-sm px-1 pb-1 text-center text-[11px] ${
+                              month.amount === bestMonth.amount && month.amount > 0
+                                ? "bg-orange-100 font-semibold text-orange-700"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {formatCurrency(month.amount)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-muted-foreground text-[11px] uppercase tracking-wide">
+                        {month.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>

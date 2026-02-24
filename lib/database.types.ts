@@ -135,6 +135,41 @@ export type Database = {
           updated_at?: string
         }
       }
+      import_runs: {
+        Row: {
+          id: string
+          professor_id: string
+          source_filename: string | null
+          total_rows: number
+          created_count: number
+          updated_count: number
+          error_count: number
+          status: "success" | "error"
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          professor_id: string
+          source_filename?: string | null
+          total_rows?: number
+          created_count?: number
+          updated_count?: number
+          error_count?: number
+          status?: "success" | "error"
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          professor_id?: string
+          source_filename?: string | null
+          total_rows?: number
+          created_count?: number
+          updated_count?: number
+          error_count?: number
+          status?: "success" | "error"
+          created_at?: string
+        }
+      }
       professors: {
         Row: {
           id: string
@@ -169,7 +204,7 @@ export type Database = {
           phone: string | null
           email: string | null
           medical_pdf_path: string | null
-          status: 'active' | 'inactive'
+          status: "active" | "inactive" | "paused"
           created_at: string
           updated_at: string
         }
@@ -180,7 +215,7 @@ export type Database = {
           phone?: string | null
           email?: string | null
           medical_pdf_path?: string | null
-          status?: 'active' | 'inactive'
+          status?: "active" | "inactive" | "paused"
           created_at?: string
           updated_at?: string
         }
@@ -191,7 +226,101 @@ export type Database = {
           phone?: string | null
           email?: string | null
           medical_pdf_path?: string | null
-          status?: 'active' | 'inactive'
+          status?: "active" | "inactive" | "paused"
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      student_group_memberships: {
+        Row: {
+          id: string
+          professor_id: string
+          student_id: string
+          group_id: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          professor_id: string
+          student_id: string
+          group_id: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          professor_id?: string
+          student_id?: string
+          group_id?: string
+          created_at?: string
+        }
+      }
+      student_profiles: {
+        Row: {
+          student_id: string
+          professor_id: string
+          dni: string | null
+          birth_date: string | null
+          recorded_age: number | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          level: "A1" | "A2" | "A3" | "B" | "C" | null
+          risk_factors: string | null
+          has_risk: boolean
+          ergometry_date: string | null
+          fp_completed: boolean
+          parq_completed: boolean
+          cc_completed: boolean
+          injuries_text: string | null
+          injury_active: boolean
+          injury_tags: string[] | null
+          source: string | null
+          raw_payload: Json | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          student_id: string
+          professor_id: string
+          dni?: string | null
+          birth_date?: string | null
+          recorded_age?: number | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          level?: "A1" | "A2" | "A3" | "B" | "C" | null
+          risk_factors?: string | null
+          has_risk?: boolean
+          ergometry_date?: string | null
+          fp_completed?: boolean
+          parq_completed?: boolean
+          cc_completed?: boolean
+          injuries_text?: string | null
+          injury_active?: boolean
+          injury_tags?: string[] | null
+          source?: string | null
+          raw_payload?: Json | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          student_id?: string
+          professor_id?: string
+          dni?: string | null
+          birth_date?: string | null
+          recorded_age?: number | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          level?: "A1" | "A2" | "A3" | "B" | "C" | null
+          risk_factors?: string | null
+          has_risk?: boolean
+          ergometry_date?: string | null
+          fp_completed?: boolean
+          parq_completed?: boolean
+          cc_completed?: boolean
+          injuries_text?: string | null
+          injury_active?: boolean
+          injury_tags?: string[] | null
+          source?: string | null
+          raw_payload?: Json | null
           created_at?: string
           updated_at?: string
         }
@@ -239,6 +368,35 @@ export type Database = {
           status?: "pending" | "active" | "cancelled" | "paused" | "expired"
           current_period_end?: string | null
           next_billing_date?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      training_groups: {
+        Row: {
+          id: string
+          professor_id: string
+          name: string
+          description: string | null
+          active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          professor_id: string
+          name: string
+          description?: string | null
+          active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          professor_id?: string
+          name?: string
+          description?: string | null
+          active?: boolean
           created_at?: string
           updated_at?: string
         }
