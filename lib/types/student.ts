@@ -39,7 +39,34 @@ export interface Student {
   profile?: StudentProfile | null
 }
 
-export type CreateStudentData = Pick<Student, "full_name"> &
-  Partial<Pick<Student, "phone" | "email">>
+export type StudentProfileEditableData = Partial<
+  Pick<
+    StudentProfile,
+    | "dni"
+    | "birth_date"
+    | "recorded_age"
+    | "emergency_contact_name"
+    | "emergency_contact_phone"
+    | "level"
+    | "risk_factors"
+    | "has_risk"
+    | "ergometry_date"
+    | "fp_completed"
+    | "parq_completed"
+    | "cc_completed"
+    | "injuries_text"
+    | "injury_active"
+    | "injury_tags"
+  >
+>
 
-export type UpdateStudentData = Partial<CreateStudentData>
+export type CreateStudentData = Pick<Student, "full_name"> &
+  Partial<Pick<Student, "phone" | "email" | "status" | "medical_pdf_path">> & {
+    profile?: StudentProfileEditableData
+  }
+
+export type UpdateStudentData = Partial<
+  Pick<Student, "full_name" | "phone" | "email" | "status" | "medical_pdf_path">
+> & {
+  profile?: StudentProfileEditableData
+}

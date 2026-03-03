@@ -31,22 +31,50 @@ export function findValueByAliases(
   return ""
 }
 
-export function toNullableText(value: string): string | null {
-  const trimmed = value.trim()
+export function toNullableText(value: unknown): string | null {
+  const trimmed = normalizeText(value)
   return trimmed.length > 0 ? trimmed : null
 }
 
-export function toNullableNumber(value: string): number | null {
-  if (!value) return null
-  const normalized = value.replace(",", ".")
+export function toNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null
+  }
+  const normalized = normalizeText(value).replace(",", ".")
+  if (!normalized) return null
   const parsed = Number(normalized)
   return Number.isFinite(parsed) ? parsed : null
 }
 
-export function parseDateToIso(value: string): string | null {
-  if (!value) return null
-  const trimmed = value.trim()
+function fromExcelSerialToIso(serial: number): string | null {
+  if (!Number.isFinite(serial) || serial <= 0) return null
+  const utcDays = Math.floor(serial)
+  const excelEpoch = Date.UTC(1899, 11, 30)
+  const date = new Date(excelEpoch + utcDays * 24 * 60 * 60 * 1000)
+  if (Number.isNaN(date.getTime())) return null
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0")
+  const day = String(date.getUTCDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
+
+export function parseDateToIso(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null
+  if (typeof value === "number") {
+    return fromExcelSerialToIso(value)
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, "0")}-${String(
+      value.getUTCDate()
+    ).padStart(2, "0")}`
+  }
+
+  const trimmed = normalizeText(value)
   if (!trimmed || trimmed === "0") return null
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    return fromExcelSerialToIso(Number(trimmed))
+  }
 
   const parts = trimmed.split(/[-/.]/).map((p) => p.trim())
   if (parts.length !== 3) return null
@@ -87,21 +115,21 @@ export function parseDateToIso(value: string): string | null {
     .padStart(2, "0")}-${rawDay.toString().padStart(2, "0")}`
 }
 
-export function parseBoolean(value: string): boolean {
-  if (!value) return false
-  return NORMALIZED_TRUE_VALUES.has(normalizeHeader(value))
+export function parseBoolean(value: unknown): boolean {
+  if (value === null || value === undefined || value === "") return false
+  return NORMALIZED_TRUE_VALUES.has(normalizeHeader(normalizeText(value)))
 }
 
-export function parseStudentStatus(value: string): StudentStatus {
-  const normalized = normalizeHeader(value)
+export function parseStudentStatus(value: unknown): StudentStatus {
+  const normalized = normalizeHeader(normalizeText(value))
   if (!normalized) return "active"
   if (normalized.includes("baja") || normalized.includes("inactivo")) return "inactive"
   if (normalized.includes("paus")) return "paused"
   return "active"
 }
 
-export function parseStudentLevel(value: string): StudentLevel {
-  const upper = value.trim().toUpperCase()
+export function parseStudentLevel(value: unknown): StudentLevel {
+  const upper = normalizeText(value).toUpperCase()
   if (upper === "A1" || upper === "A2" || upper === "A3" || upper === "B" || upper === "C") {
     return upper
   }
