@@ -1,14 +1,35 @@
 # DB Context (`public`)
-Generado: 2026-02-19 20:21:20 UTC
+Generado: 2026-03-03 UTC
 
-> Nota: este snapshot refleja el estado previo a V2. Para grupos/importacion/perfiles extendidos,
-> aplicar `database-sql-v2-groups-import.sql`.
+Snapshot actual del esquema `public` en Supabase (introspeccion directa).
 
-- Tablas: 6
-- Foreign Keys: 10
-- Índices (sin PK): 23
+- Tablas: 10
+- Foreign Keys: 19
+- Indices (sin PK): 35
+- RLS habilitado en todas las tablas: si
+
+## Tabla `import_runs`
+- Filas estimadas: 1
+- `id` uuid NOT NULL DEFAULT gen_random_uuid()
+- `professor_id` uuid NOT NULL
+- `source_filename` text
+- `total_rows` integer NOT NULL DEFAULT 0
+- `created_count` integer NOT NULL DEFAULT 0
+- `updated_count` integer NOT NULL DEFAULT 0
+- `error_count` integer NOT NULL DEFAULT 0
+- `status` text NOT NULL DEFAULT 'success'::text
+- `created_at` timestamp with time zone NOT NULL DEFAULT now()
+- PK: `(id)`
+- FK: `professor_id` -> `professors.id` (import_runs_professor_id_fkey)
+- IDX: `idx_import_runs_professor_id` -> CREATE INDEX idx_import_runs_professor_id ON public.import_runs USING btree (professor_id, created_at DESC)
+- RLS: enabled
+- Policy: `import_runs_delete_own` [DELETE]
+- Policy: `import_runs_insert_own` [INSERT]
+- Policy: `import_runs_select_own` [SELECT]
+- Policy: `import_runs_update_own` [UPDATE]
 
 ## Tabla `mp_accounts`
+- Filas estimadas: 0
 - `id` uuid NOT NULL DEFAULT gen_random_uuid()
 - `professor_id` uuid NOT NULL
 - `mp_user_id` text
@@ -31,6 +52,7 @@ Generado: 2026-02-19 20:21:20 UTC
 - Policy: `mp_accounts_update_own` [UPDATE]
 
 ## Tabla `payments`
+- Filas estimadas: 0
 - `id` uuid NOT NULL DEFAULT gen_random_uuid()
 - `scope` text NOT NULL
 - `professor_id` uuid NOT NULL
@@ -38,7 +60,7 @@ Generado: 2026-02-19 20:21:20 UTC
 - `student_id` uuid
 - `mp_payment_id` text NOT NULL
 - `status` text NOT NULL
-- `amount` numeric(12,2)
+- `amount` numeric
 - `currency` text DEFAULT 'ARS'::text
 - `paid_at` timestamp with time zone
 - `raw` jsonb
@@ -61,11 +83,12 @@ Generado: 2026-02-19 20:21:20 UTC
 - Policy: `payments_update_own` [UPDATE]
 
 ## Tabla `plans`
+- Filas estimadas: 0
 - `id` uuid NOT NULL DEFAULT gen_random_uuid()
 - `scope` text NOT NULL
 - `professor_id` uuid
 - `name` text NOT NULL
-- `amount` numeric(12,2) NOT NULL
+- `amount` numeric NOT NULL
 - `currency` text NOT NULL DEFAULT 'ARS'::text
 - `billing_cycle` text NOT NULL DEFAULT 'monthly'::text
 - `mp_plan_id` text
@@ -85,6 +108,7 @@ Generado: 2026-02-19 20:21:20 UTC
 - Policy: `plans_update_own` [UPDATE]
 
 ## Tabla `professors`
+- Filas estimadas: 0
 - `id` uuid NOT NULL
 - `full_name` text
 - `email` text NOT NULL
@@ -92,7 +116,7 @@ Generado: 2026-02-19 20:21:20 UTC
 - `created_at` timestamp with time zone NOT NULL DEFAULT now()
 - `updated_at` timestamp with time zone NOT NULL DEFAULT now()
 - PK: `(id)`
-- FK: (ninguna)
+- FK: `id` -> `auth.users.id` (professors_id_fkey)
 - IDX: `idx_professors_email` -> CREATE INDEX idx_professors_email ON public.professors USING btree (email)
 - RLS: enabled
 - Policy: `professors_delete_own` [DELETE]
@@ -100,7 +124,66 @@ Generado: 2026-02-19 20:21:20 UTC
 - Policy: `professors_select_own` [SELECT]
 - Policy: `professors_update_own` [UPDATE]
 
+## Tabla `student_group_memberships`
+- Filas estimadas: 2
+- `id` uuid NOT NULL DEFAULT gen_random_uuid()
+- `professor_id` uuid NOT NULL
+- `student_id` uuid NOT NULL
+- `group_id` uuid NOT NULL
+- `created_at` timestamp with time zone NOT NULL DEFAULT now()
+- PK: `(id)`
+- FK: `group_id` -> `training_groups.id` (student_group_memberships_group_id_fkey)
+- FK: `professor_id` -> `professors.id` (student_group_memberships_professor_id_fkey)
+- FK: `student_id` -> `students.id` (student_group_memberships_student_id_fkey)
+- IDX: `idx_student_group_memberships_group_id` -> CREATE INDEX idx_student_group_memberships_group_id ON public.student_group_memberships USING btree (group_id)
+- IDX: `idx_student_group_memberships_professor_id` -> CREATE INDEX idx_student_group_memberships_professor_id ON public.student_group_memberships USING btree (professor_id)
+- IDX: `idx_student_group_memberships_student_id` -> CREATE INDEX idx_student_group_memberships_student_id ON public.student_group_memberships USING btree (student_id)
+- IDX: `uq_student_group_membership` -> CREATE UNIQUE INDEX uq_student_group_membership ON public.student_group_memberships USING btree (professor_id, student_id, group_id)
+- RLS: enabled
+- Policy: `student_group_memberships_delete_own` [DELETE]
+- Policy: `student_group_memberships_insert_own` [INSERT]
+- Policy: `student_group_memberships_select_own` [SELECT]
+- Policy: `student_group_memberships_update_own` [UPDATE]
+
+## Tabla `student_profiles`
+- Filas estimadas: 0
+- `student_id` uuid NOT NULL
+- `professor_id` uuid NOT NULL
+- `dni` text
+- `birth_date` date
+- `recorded_age` numeric
+- `emergency_contact_name` text
+- `emergency_contact_phone` text
+- `level` text
+- `risk_factors` text
+- `has_risk` boolean NOT NULL DEFAULT false
+- `ergometry_date` date
+- `fp_completed` boolean NOT NULL DEFAULT false
+- `parq_completed` boolean NOT NULL DEFAULT false
+- `cc_completed` boolean NOT NULL DEFAULT false
+- `injuries_text` text
+- `injury_active` boolean NOT NULL DEFAULT false
+- `injury_tags` text[]
+- `source` text
+- `raw_payload` jsonb
+- `created_at` timestamp with time zone NOT NULL DEFAULT now()
+- `updated_at` timestamp with time zone NOT NULL DEFAULT now()
+- PK: `(student_id)`
+- FK: `professor_id` -> `professors.id` (student_profiles_professor_id_fkey)
+- FK: `student_id` -> `students.id` (student_profiles_student_id_fkey)
+- IDX: `idx_student_profiles_dni` -> CREATE INDEX idx_student_profiles_dni ON public.student_profiles USING btree (dni)
+- IDX: `idx_student_profiles_ergometry` -> CREATE INDEX idx_student_profiles_ergometry ON public.student_profiles USING btree (professor_id, ergometry_date)
+- IDX: `idx_student_profiles_has_risk` -> CREATE INDEX idx_student_profiles_has_risk ON public.student_profiles USING btree (professor_id, has_risk)
+- IDX: `idx_student_profiles_level` -> CREATE INDEX idx_student_profiles_level ON public.student_profiles USING btree (professor_id, level)
+- IDX: `idx_student_profiles_professor_id` -> CREATE INDEX idx_student_profiles_professor_id ON public.student_profiles USING btree (professor_id)
+- RLS: enabled
+- Policy: `student_profiles_delete_own` [DELETE]
+- Policy: `student_profiles_insert_own` [INSERT]
+- Policy: `student_profiles_select_own` [SELECT]
+- Policy: `student_profiles_update_own` [UPDATE]
+
 ## Tabla `students`
+- Filas estimadas: 0
 - `id` uuid NOT NULL DEFAULT gen_random_uuid()
 - `professor_id` uuid NOT NULL
 - `full_name` text NOT NULL
@@ -121,15 +204,24 @@ Generado: 2026-02-19 20:21:20 UTC
 - Policy: `students_update_own` [UPDATE]
 
 ## Tabla `subscriptions`
+- Filas estimadas: 0
 - `id` uuid NOT NULL DEFAULT gen_random_uuid()
 - `scope` text NOT NULL
 - `subscriber_user_id` uuid
 - `professor_id` uuid NOT NULL
 - `student_id` uuid
-- `plan_id` uuid NOT NULL
+- `plan_id` uuid
 - `mp_subscription_id` text NOT NULL
 - `mp_account_id` uuid
 - `status` text NOT NULL DEFAULT 'pending'::text
+- `pricing_mode` text NOT NULL DEFAULT 'adhoc'::text
+- `plan_snapshot_name` text
+- `plan_snapshot_amount` numeric
+- `plan_snapshot_currency` text DEFAULT 'ARS'::text
+- `billing_cycle` text NOT NULL DEFAULT 'monthly'::text
+- `payer_email` text NOT NULL
+- `external_reference` jsonb
+- `checkout_init_point` text
 - `current_period_end` timestamp with time zone
 - `next_billing_date` date
 - `created_at` timestamp with time zone NOT NULL DEFAULT now()
@@ -139,11 +231,16 @@ Generado: 2026-02-19 20:21:20 UTC
 - FK: `plan_id` -> `plans.id` (subscriptions_plan_id_fkey)
 - FK: `professor_id` -> `professors.id` (subscriptions_professor_id_fkey)
 - FK: `student_id` -> `students.id` (subscriptions_student_id_fkey)
+- FK: `subscriber_user_id` -> `auth.users.id` (subscriptions_subscriber_user_id_fkey)
 - IDX: `idx_subscriptions_plan_id` -> CREATE INDEX idx_subscriptions_plan_id ON public.subscriptions USING btree (plan_id)
 - IDX: `idx_subscriptions_professor_id` -> CREATE INDEX idx_subscriptions_professor_id ON public.subscriptions USING btree (professor_id)
 - IDX: `idx_subscriptions_professor_status` -> CREATE INDEX idx_subscriptions_professor_status ON public.subscriptions USING btree (professor_id, status)
+- IDX: `idx_subscriptions_professor_status_created` -> CREATE INDEX idx_subscriptions_professor_status_created ON public.subscriptions USING btree (professor_id, status, created_at DESC)
 - IDX: `idx_subscriptions_scope` -> CREATE INDEX idx_subscriptions_scope ON public.subscriptions USING btree (scope)
 - IDX: `idx_subscriptions_student_id` -> CREATE INDEX idx_subscriptions_student_id ON public.subscriptions USING btree (student_id)
+- IDX: `idx_subscriptions_student_created` -> CREATE INDEX idx_subscriptions_student_created ON public.subscriptions USING btree (student_id, created_at DESC)
+- IDX: `idx_subscriptions_payer_email` -> CREATE INDEX idx_subscriptions_payer_email ON public.subscriptions USING btree (payer_email)
+- IDX: `idx_subscriptions_external_reference_gin` -> CREATE INDEX idx_subscriptions_external_reference_gin ON public.subscriptions USING gin (external_reference)
 - IDX: `subscriptions_mp_subscription_id_key` -> CREATE UNIQUE INDEX subscriptions_mp_subscription_id_key ON public.subscriptions USING btree (mp_subscription_id)
 - IDX: `uq_active_subscription_per_student` -> CREATE UNIQUE INDEX uq_active_subscription_per_student ON public.subscriptions USING btree (student_id) WHERE ((scope = 'professor_student'::text) AND (status = 'active'::text))
 - RLS: enabled
@@ -151,3 +248,24 @@ Generado: 2026-02-19 20:21:20 UTC
 - Policy: `subscriptions_insert_own` [INSERT]
 - Policy: `subscriptions_select_own` [SELECT]
 - Policy: `subscriptions_update_own` [UPDATE]
+
+## Tabla `training_groups`
+- Filas estimadas: 2
+- `id` uuid NOT NULL DEFAULT gen_random_uuid()
+- `professor_id` uuid NOT NULL
+- `name` text NOT NULL
+- `description` text
+- `active` boolean NOT NULL DEFAULT true
+- `created_at` timestamp with time zone NOT NULL DEFAULT now()
+- `updated_at` timestamp with time zone NOT NULL DEFAULT now()
+- PK: `(id)`
+- FK: `professor_id` -> `professors.id` (training_groups_professor_id_fkey)
+- IDX: `idx_training_groups_professor_id` -> CREATE INDEX idx_training_groups_professor_id ON public.training_groups USING btree (professor_id)
+- IDX: `uq_training_groups_name_active` -> CREATE UNIQUE INDEX uq_training_groups_name_active ON public.training_groups USING btree (professor_id, lower(name)) WHERE (active = true)
+- RLS: enabled
+- Policy: `training_groups_delete_own` [DELETE]
+- Policy: `training_groups_insert_own` [INSERT]
+- Policy: `training_groups_select_own` [SELECT]
+- Policy: `training_groups_update_own` [UPDATE]
+
+

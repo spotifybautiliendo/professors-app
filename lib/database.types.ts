@@ -145,6 +145,11 @@ export type Database = {
           updated_count: number
           error_count: number
           status: "success" | "error"
+          phase: string
+          warnings_count: number
+          meta: Json | null
+          started_at: string
+          finished_at: string | null
           created_at: string
         }
         Insert: {
@@ -156,6 +161,11 @@ export type Database = {
           updated_count?: number
           error_count?: number
           status?: "success" | "error"
+          phase?: string
+          warnings_count?: number
+          meta?: Json | null
+          started_at?: string
+          finished_at?: string | null
           created_at?: string
         }
         Update: {
@@ -167,6 +177,43 @@ export type Database = {
           updated_count?: number
           error_count?: number
           status?: "success" | "error"
+          phase?: string
+          warnings_count?: number
+          meta?: Json | null
+          started_at?: string
+          finished_at?: string | null
+          created_at?: string
+        }
+      }
+      import_row_errors: {
+        Row: {
+          id: string
+          import_run_id: string
+          professor_id: string
+          row_index: number
+          error_code: string
+          error_message: string
+          raw_row: Json | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          import_run_id: string
+          professor_id: string
+          row_index: number
+          error_code: string
+          error_message: string
+          raw_row?: Json | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          import_run_id?: string
+          professor_id?: string
+          row_index?: number
+          error_code?: string
+          error_message?: string
+          raw_row?: Json | null
           created_at?: string
         }
       }
@@ -332,10 +379,18 @@ export type Database = {
           subscriber_user_id: string | null
           professor_id: string
           student_id: string | null
-          plan_id: string
+          plan_id: string | null
           mp_subscription_id: string
           mp_account_id: string | null
           status: "pending" | "active" | "cancelled" | "paused" | "expired"
+          pricing_mode: "adhoc" | "plan"
+          plan_snapshot_name: string | null
+          plan_snapshot_amount: number | null
+          plan_snapshot_currency: string | null
+          billing_cycle: "monthly" | "annual"
+          payer_email: string
+          external_reference: Json | null
+          checkout_init_point: string | null
           current_period_end: string | null
           next_billing_date: string | null
           created_at: string
@@ -347,10 +402,18 @@ export type Database = {
           subscriber_user_id?: string | null
           professor_id: string
           student_id?: string | null
-          plan_id: string
+          plan_id?: string | null
           mp_subscription_id: string
           mp_account_id?: string | null
           status?: "pending" | "active" | "cancelled" | "paused" | "expired"
+          pricing_mode?: "adhoc" | "plan"
+          plan_snapshot_name?: string | null
+          plan_snapshot_amount?: number | null
+          plan_snapshot_currency?: string | null
+          billing_cycle?: "monthly" | "annual"
+          payer_email?: string
+          external_reference?: Json | null
+          checkout_init_point?: string | null
           current_period_end?: string | null
           next_billing_date?: string | null
           created_at?: string
@@ -362,10 +425,18 @@ export type Database = {
           subscriber_user_id?: string | null
           professor_id?: string
           student_id?: string | null
-          plan_id?: string
+          plan_id?: string | null
           mp_subscription_id?: string
           mp_account_id?: string | null
           status?: "pending" | "active" | "cancelled" | "paused" | "expired"
+          pricing_mode?: "adhoc" | "plan"
+          plan_snapshot_name?: string | null
+          plan_snapshot_amount?: number | null
+          plan_snapshot_currency?: string | null
+          billing_cycle?: "monthly" | "annual"
+          payer_email?: string
+          external_reference?: Json | null
+          checkout_init_point?: string | null
           current_period_end?: string | null
           next_billing_date?: string | null
           created_at?: string
