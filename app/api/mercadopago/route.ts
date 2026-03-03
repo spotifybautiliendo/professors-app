@@ -10,6 +10,10 @@ import {
 
 export const runtime = "nodejs"
 
+export async function GET() {
+  return NextResponse.json({ message: "Webhook endpoint activo" }, { status: 200 })
+}
+
 type WebhookBody = {
   action?: string
   type?: string
