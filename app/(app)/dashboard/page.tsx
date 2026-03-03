@@ -400,7 +400,7 @@ export default async function DashboardPage({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border bg-gradient-to-br from-orange-50/80 to-background p-4">
+        <div className="rounded-xl border bg-linear-to-br from-orange-50/80 to-background p-4">
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <Users className="h-4 w-4 text-orange-600" />
             Alumnos activos
@@ -410,7 +410,7 @@ export default async function DashboardPage({
             {inactiveStudents} inactivos
           </p>
         </div>
-        <div className="rounded-xl border bg-gradient-to-br from-orange-50/80 to-background p-4">
+        <div className="rounded-xl border bg-linear-to-br from-orange-50/80 to-background p-4">
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <CreditCard className="h-4 w-4 text-orange-600" />
             Suscripciones activas
@@ -420,7 +420,7 @@ export default async function DashboardPage({
             {pendingSubscriptions} pendientes/pausadas
           </p>
         </div>
-        <div className="rounded-xl border bg-gradient-to-br from-orange-50/80 to-background p-4">
+        <div className="rounded-xl border bg-linear-to-br from-orange-50/80 to-background p-4">
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <DollarSign className="h-4 w-4 text-orange-600" />
             Ingresos del mes
@@ -430,7 +430,7 @@ export default async function DashboardPage({
           </p>
           <p className="text-muted-foreground text-xs">Pagos confirmados</p>
         </div>
-        <div className="rounded-xl border bg-gradient-to-br from-orange-50/80 to-background p-4">
+        <div className="rounded-xl border bg-linear-to-br from-orange-50/80 to-background p-4">
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <CalendarClock className="h-4 w-4 text-orange-600" />
             Vencen en 7 dias
@@ -464,7 +464,7 @@ export default async function DashboardPage({
               </div>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-3xl rounded-xl border bg-gradient-to-b from-orange-50/50 to-background p-4">
+          <div className="mx-auto w-full max-w-3xl rounded-xl border bg-linear-to-b from-orange-50/50 to-background p-4">
             <div className="flex gap-3">
               <div className="text-muted-foreground relative h-60 w-16 shrink-0 text-[11px]">
                 <div className="absolute inset-0 grid grid-rows-5">
@@ -494,7 +494,7 @@ export default async function DashboardPage({
                     >
                       <div className="bg-muted/50 flex h-44 w-full items-end justify-center rounded-md border border-orange-100/70 px-1 pb-1">
                         <div
-                          className={`w-full rounded-t-md bg-gradient-to-t from-orange-600 to-orange-400 ${
+                          className={`w-full rounded-t-md bg-linear-to-t from-orange-600 to-orange-400 ${
                             month.amount === bestMonth.amount && month.amount > 0
                               ? "ring-2 ring-orange-300/80"
                               : ""
