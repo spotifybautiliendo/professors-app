@@ -43,10 +43,27 @@ export type StudentSubscription = {
   created_at: string
 }
 
+export type Plan = {
+  id: string
+  name: string
+  amount: number
+  currency: string
+  billing_cycle: BillingCycle
+  active: boolean
+}
+
+export type CreatePlanInput = {
+  name: string
+  amount: number
+  currency: string
+  billingCycle: BillingCycle
+}
+
 export type SuscripcionesPageData = {
   students: StudentLiteForSubscription[]
   subscriptions: StudentSubscription[]
   mpAccount: MpAccountLite | null
+  plans: Plan[]
 }
 
 export type SaveMpCredentialsInput = {
@@ -58,10 +75,7 @@ export type SaveMpCredentialsInput = {
 export type CreateStudentSubscriptionInput = {
   studentId: string
   payerEmail: string
-  amount: number
-  currency: string
-  billingCycle: BillingCycle
-  reason?: string
+  planId: string
   confirmPayerEmail: boolean
 }
 

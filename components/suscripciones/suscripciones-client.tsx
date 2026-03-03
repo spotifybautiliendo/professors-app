@@ -4,12 +4,16 @@ import { useState, useTransition } from "react"
 import {
   createStudentSubscription,
   saveMpCredentials,
+  createPlan,
+  togglePlanActive,
 } from "@/app/(app)/suscripciones/actions"
 import { Button } from "@/components/ui/button"
 import { CreateSubscriptionForm } from "@/components/suscripciones/create-subscription-form"
 import { MpAccountCard } from "@/components/suscripciones/mp-account-card"
+import { PlansCard } from "@/components/suscripciones/plans-card"
 import { SubscriptionsTable } from "@/components/suscripciones/subscriptions-table"
 import type {
+  CreatePlanInput,
   CreateStudentSubscriptionInput,
   SaveMpCredentialsInput,
   SuscripcionesPageData,
@@ -26,6 +30,7 @@ export function SuscripcionesClient({
   students,
   subscriptions,
   mpAccount,
+  plans,
 }: SuscripcionesClientProps) {
   const [feedback, setFeedback] = useState<FeedbackState>(null)
   const [checkoutData, setCheckoutData] = useState<{
@@ -42,6 +47,29 @@ export function SuscripcionesClient({
       setFeedback({
         type: "error",
         message: error instanceof Error ? error.message : "No se pudo guardar la cuenta de Mercado Pago",
+      })
+    }
+  }
+
+  async function handleCreatePlan(input: CreatePlanInput) {
+    try {
+      const result = await createPlan(input)
+      setFeedback({ type: "success", message: result.message })
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        message: error instanceof Error ? error.message : "No se pudo crear el plan",
+      })
+    }
+  }
+
+  async function handleTogglePlan(planId: string) {
+    try {
+      await togglePlanActive(planId)
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        message: error instanceof Error ? error.message : "No se pudo actualizar el plan",
       })
     }
   }
@@ -125,8 +153,15 @@ export function SuscripcionesClient({
 
       <MpAccountCard account={mpAccount} onSave={handleSaveCredentials} />
 
+      <PlansCard
+        plans={plans}
+        onCreatePlan={handleCreatePlan}
+        onTogglePlan={handleTogglePlan}
+      />
+
       <CreateSubscriptionForm
         students={students}
+        plans={plans}
         mpConnected={isConnected}
         onCreate={handleCreateSubscription}
       />
@@ -135,4 +170,3 @@ export function SuscripcionesClient({
     </div>
   )
 }
-

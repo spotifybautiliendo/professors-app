@@ -7,7 +7,9 @@ import { createPreapproval, validateMercadoPagoAccessToken } from "@/lib/mercado
 import { parseIsoToDate, mapPreapprovalStatusToSubscriptionStatus } from "@/lib/mercadopago/utils"
 import type {
   CreateStudentSubscriptionInput,
+  CreatePlanInput,
   MpAccountLite,
+  Plan,
   StudentLiteForSubscription,
   StudentSubscription,
   SuscripcionesPageData,
@@ -152,7 +154,7 @@ async function buildBackUrl(path: string): Promise<string> {
 export async function getSubscriptionsPageData(): Promise<SuscripcionesPageData> {
   const { supabase, user } = await getAuthenticatedUser()
 
-  const [studentsRes, subscriptionsRes, mpAccountRes] = await Promise.all([
+  const [studentsRes, subscriptionsRes, mpAccountRes, plansRes] = await Promise.all([
     supabase
       .from("students")
       .select("id, full_name, email, status")
@@ -186,6 +188,12 @@ export async function getSubscriptionsPageData(): Promise<SuscripcionesPageData>
       .select("id, status, mp_user_id, public_key, access_token, webhook_secret")
       .eq("professor_id", user.id)
       .maybeSingle(),
+    supabase
+      .from("plans")
+      .select("id, name, amount, currency, billing_cycle, active")
+      .eq("professor_id", user.id)
+      .eq("scope", "professor_student")
+      .order("created_at", { ascending: false }),
   ])
 
   if (studentsRes.error) {
@@ -199,6 +207,9 @@ export async function getSubscriptionsPageData(): Promise<SuscripcionesPageData>
   }
   if (mpAccountRes.error) {
     throw new Error(`Error al obtener cuenta de Mercado Pago: ${mpAccountRes.error.message}`)
+  }
+  if (plansRes.error) {
+    throw new Error(`Error al obtener planes: ${plansRes.error.message}`)
   }
 
   const students = (studentsRes.data ?? []) as StudentLiteForSubscription[]
@@ -226,10 +237,15 @@ export async function getSubscriptionsPageData(): Promise<SuscripcionesPageData>
       } satisfies MpAccountLite)
     : null
 
+  const plans = ((plansRes.data ?? []) as Array<Plan & { amount: number | string }>).map(
+    (plan) => ({ ...plan, amount: Number(plan.amount) })
+  )
+
   return {
     students,
     subscriptions,
     mpAccount,
+    plans,
   }
 }
 
@@ -278,22 +294,14 @@ export async function saveMpCredentials(input: SaveMpCredentialsInput) {
   }
 }
 
-export async function createStudentSubscription(input: CreateStudentSubscriptionInput) {
-  const studentId = input.studentId.trim()
-  const payerEmail = input.payerEmail.trim().toLowerCase()
+export async function createPlan(input: CreatePlanInput) {
+  const name = input.name.trim()
   const amount = Number(input.amount)
   const currency = (input.currency || "ARS").trim().toUpperCase()
   const billingCycle = input.billingCycle
-  const reason = input.reason?.trim()
 
-  if (!studentId) {
-    throw new Error("Debes seleccionar un alumno")
-  }
-  if (!isEmailValid(payerEmail)) {
-    throw new Error("El email del pagador no tiene un formato valido")
-  }
-  if (!input.confirmPayerEmail) {
-    throw new Error("Debes confirmar que el email corresponde a la cuenta de Mercado Pago del alumno")
+  if (!name) {
+    throw new Error("El nombre del plan es obligatorio")
   }
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error("El monto debe ser mayor a cero")
@@ -303,45 +311,135 @@ export async function createStudentSubscription(input: CreateStudentSubscription
   }
 
   const { supabase, user } = await getAuthenticatedUser()
+  await ensureProfessorExists(supabase, user.id, user.email!)
 
-  const { data: mpAccount, error: mpAccountError } = await supabase
-    .from("mp_accounts")
-    .select("id, status, access_token")
+  const { error } = await supabase.from("plans").insert({
+    scope: "professor_student",
+    professor_id: user.id,
+    name,
+    amount,
+    currency,
+    billing_cycle: billingCycle,
+    active: true,
+  })
+
+  if (error) {
+    throw new Error(`No se pudo crear el plan: ${error.message}`)
+  }
+
+  revalidatePath("/suscripciones")
+  return { ok: true, message: "Plan creado correctamente." }
+}
+
+export async function togglePlanActive(planId: string) {
+  if (!planId) {
+    throw new Error("Plan no encontrado")
+  }
+
+  const { supabase, user } = await getAuthenticatedUser()
+
+  const { data: plan, error: fetchError } = await supabase
+    .from("plans")
+    .select("id, active")
+    .eq("id", planId)
     .eq("professor_id", user.id)
     .maybeSingle()
 
-  if (mpAccountError) {
-    throw new Error(`Error al leer la cuenta de Mercado Pago: ${mpAccountError.message}`)
+  if (fetchError || !plan) {
+    throw new Error("Plan no encontrado")
   }
 
+  const { error } = await supabase
+    .from("plans")
+    .update({ active: !plan.active, updated_at: new Date().toISOString() })
+    .eq("id", plan.id)
+
+  if (error) {
+    throw new Error(`No se pudo actualizar el plan: ${error.message}`)
+  }
+
+  revalidatePath("/suscripciones")
+  return { ok: true, active: !plan.active }
+}
+
+export async function createStudentSubscription(input: CreateStudentSubscriptionInput) {
+  const studentId = input.studentId.trim()
+  const payerEmail = input.payerEmail.trim().toLowerCase()
+  const planId = input.planId.trim()
+
+  if (!studentId) {
+    throw new Error("Debes seleccionar un alumno")
+  }
+  if (!planId) {
+    throw new Error("Debes seleccionar un plan")
+  }
+  if (!isEmailValid(payerEmail)) {
+    throw new Error("El email del pagador no tiene un formato valido")
+  }
+  if (!input.confirmPayerEmail) {
+    throw new Error("Debes confirmar que el email corresponde a la cuenta de Mercado Pago del alumno")
+  }
+
+  const { supabase, user } = await getAuthenticatedUser()
+
+  const [mpAccountRes, studentRes, planRes] = await Promise.all([
+    supabase
+      .from("mp_accounts")
+      .select("id, status, access_token")
+      .eq("professor_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("students")
+      .select("id, full_name, email")
+      .eq("id", studentId)
+      .eq("professor_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("plans")
+      .select("id, name, amount, currency, billing_cycle, active")
+      .eq("id", planId)
+      .eq("professor_id", user.id)
+      .maybeSingle(),
+  ])
+
+  if (mpAccountRes.error) {
+    throw new Error(`Error al leer la cuenta de Mercado Pago: ${mpAccountRes.error.message}`)
+  }
+  const mpAccount = mpAccountRes.data
   if (!mpAccount || mpAccount.status !== "connected" || !mpAccount.access_token) {
     throw new Error("Debes conectar tu cuenta de Mercado Pago antes de crear suscripciones")
   }
 
-  const { data: student, error: studentError } = await supabase
-    .from("students")
-    .select("id, full_name, email")
-    .eq("id", studentId)
-    .eq("professor_id", user.id)
-    .maybeSingle()
-
-  if (studentError) {
-    throw new Error(`No se pudo obtener el alumno: ${studentError.message}`)
+  if (studentRes.error) {
+    throw new Error(`No se pudo obtener el alumno: ${studentRes.error.message}`)
   }
+  const student = studentRes.data
   if (!student) {
     throw new Error("Alumno no encontrado")
   }
 
-  const subscriptionReason = reason || `Suscripcion de ${student.full_name}`
+  if (planRes.error) {
+    throw new Error(`No se pudo obtener el plan: ${planRes.error.message}`)
+  }
+  const plan = planRes.data
+  if (!plan) {
+    throw new Error("Plan no encontrado")
+  }
+  if (!plan.active) {
+    throw new Error("Este plan esta desactivado")
+  }
 
-  // Solo IDs esenciales para vincular en el webhook (MP limita external_reference a 255 chars)
+  const amount = Number(plan.amount)
+  const currency = plan.currency
+  const billingCycle = plan.billing_cycle as "monthly" | "annual"
+  const subscriptionReason = `${plan.name} - ${student.full_name}`
+
   const externalReferenceForMp = {
     p: user.id,
     s: student.id,
     src: "pa",
   }
 
-  // Payload completo para guardar en nuestra DB (sin limite de tamaño)
   const externalReferencePayload = {
     scope: "professor_student",
     professor_id: user.id,
@@ -374,7 +472,7 @@ export async function createStudentSubscription(input: CreateStudentSubscription
       scope: "professor_student",
       professor_id: user.id,
       student_id: student.id,
-      plan_id: null,
+      plan_id: plan.id,
       mp_subscription_id: mpSubscriptionId,
       mp_account_id: mpAccount.id,
       status: mapPreapprovalStatusToSubscriptionStatus(preapproval.status),

@@ -25,6 +25,7 @@ export default async function SuscripcionesPage() {
       students={data.students}
       subscriptions={data.subscriptions}
       mpAccount={data.mpAccount}
+      plans={data.plans}
     />
   )
 }

@@ -4,39 +4,49 @@ import { useMemo, useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type {
-  BillingCycle,
   CreateStudentSubscriptionInput,
+  Plan,
   StudentLiteForSubscription,
 } from "@/lib/types/subscription"
 
 type CreateSubscriptionFormProps = {
   students: StudentLiteForSubscription[]
+  plans: Plan[]
   mpConnected: boolean
   onCreate: (input: CreateStudentSubscriptionInput) => Promise<void>
 }
 
+function formatAmount(amount: number, currency: string) {
+  return new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: currency === "USD" ? "USD" : "ARS",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
+
 export function CreateSubscriptionForm({
   students,
+  plans,
   mpConnected,
   onCreate,
 }: CreateSubscriptionFormProps) {
   const [isPending, startTransition] = useTransition()
   const [studentId, setStudentId] = useState(() => students[0]?.id ?? "")
-  const [amount, setAmount] = useState("0")
-  const [currency, setCurrency] = useState("ARS")
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly")
+  const [planId, setPlanId] = useState("")
   const [payerEmail, setPayerEmail] = useState(() => students[0]?.email ?? "")
-  const [reason, setReason] = useState("")
   const [confirmPayerEmail, setConfirmPayerEmail] = useState(false)
+
+  const activePlans = useMemo(() => plans.filter((p) => p.active), [plans])
 
   const selectedStudentId = useMemo(() => {
     if (students.some((student) => student.id === studentId)) return studentId
     return students[0]?.id ?? ""
   }, [studentId, students])
 
-  const selectedStudent = useMemo(
-    () => students.find((student) => student.id === selectedStudentId) ?? null,
-    [selectedStudentId, students]
+  const selectedPlan = useMemo(
+    () => activePlans.find((p) => p.id === planId) ?? null,
+    [planId, activePlans]
   )
 
   function handleStudentChange(nextStudentId: string) {
@@ -48,23 +58,20 @@ export function CreateSubscriptionForm({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const parsedAmount = Number(amount)
 
     startTransition(async () => {
       await onCreate({
         studentId: selectedStudentId,
         payerEmail,
-        amount: parsedAmount,
-        currency,
-        billingCycle,
-        reason,
+        planId,
         confirmPayerEmail,
       })
       setConfirmPayerEmail(false)
     })
   }
 
-  const creationDisabled = !mpConnected || students.length === 0 || isPending
+  const creationDisabled =
+    !mpConnected || students.length === 0 || activePlans.length === 0 || isPending
 
   return (
     <section className="rounded-xl border bg-card p-4">
@@ -87,7 +94,40 @@ export function CreateSubscriptionForm({
         </div>
       )}
 
+      {mpConnected && activePlans.length === 0 && (
+        <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+          Crea al menos un plan activo arriba para poder generar suscripciones.
+        </div>
+      )}
+
       <form className="mt-4 grid gap-3 md:grid-cols-2" onSubmit={handleSubmit}>
+        <div className="space-y-1">
+          <label className="text-sm font-medium" htmlFor="plan">
+            Plan
+          </label>
+          <select
+            id="plan"
+            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+            value={planId}
+            onChange={(e) => setPlanId(e.target.value)}
+            disabled={creationDisabled}
+            required
+          >
+            <option value="">Selecciona un plan</option>
+            {activePlans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} — {formatAmount(p.amount, p.currency)}/{p.billing_cycle === "monthly" ? "mes" : "año"}
+              </option>
+            ))}
+          </select>
+          {selectedPlan && (
+            <p className="text-xs text-muted-foreground">
+              {formatAmount(selectedPlan.amount, selectedPlan.currency)} {selectedPlan.currency} /{" "}
+              {selectedPlan.billing_cycle === "monthly" ? "mes" : "año"}
+            </p>
+          )}
+        </div>
+
         <div className="space-y-1">
           <label className="text-sm font-medium" htmlFor="student">
             Alumno
@@ -108,7 +148,7 @@ export function CreateSubscriptionForm({
           </select>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1 md:col-span-2">
           <label className="text-sm font-medium" htmlFor="payer-email">
             Email pagador (Mercado Pago)
           </label>
@@ -123,69 +163,6 @@ export function CreateSubscriptionForm({
             disabled={creationDisabled}
             placeholder="alumno@email.com"
             required
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-sm font-medium" htmlFor="amount">
-            Monto
-          </label>
-          <Input
-            id="amount"
-            type="number"
-            min={1}
-            step="0.01"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            disabled={creationDisabled}
-            required
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-sm font-medium" htmlFor="currency">
-            Moneda
-          </label>
-          <select
-            id="currency"
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-            value={currency}
-            onChange={(event) => setCurrency(event.target.value)}
-            disabled={creationDisabled}
-          >
-            <option value="ARS">ARS</option>
-            <option value="USD">USD</option>
-          </select>
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-sm font-medium" htmlFor="billing-cycle">
-            Ciclo
-          </label>
-          <select
-            id="billing-cycle"
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-            value={billingCycle}
-            onChange={(event) => setBillingCycle(event.target.value as BillingCycle)}
-            disabled={creationDisabled}
-          >
-            <option value="monthly">Mensual</option>
-            <option value="annual">Anual</option>
-          </select>
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-sm font-medium" htmlFor="reason">
-            Descripcion visible (opcional)
-          </label>
-          <Input
-            id="reason"
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            disabled={creationDisabled}
-            placeholder={
-              selectedStudent ? `Suscripcion de ${selectedStudent.full_name}` : "Suscripcion"
-            }
           />
         </div>
 

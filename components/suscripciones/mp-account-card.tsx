@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
+import { ChevronDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,6 +25,8 @@ function getStatusClass(status: MpAccountLite["status"] | undefined): string {
 }
 
 export function MpAccountCard({ account, onSave }: MpAccountCardProps) {
+  const isConnected = account?.status === "connected"
+  const [open, setOpen] = useState(!isConnected)
   const [isPending, startTransition] = useTransition()
   const [accessToken, setAccessToken] = useState("")
   const [publicKey, setPublicKey] = useState("")
@@ -48,81 +51,93 @@ export function MpAccountCard({ account, onSave }: MpAccountCardProps) {
 
   return (
     <section className="rounded-xl border bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-2 text-left"
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">Cuenta de Mercado Pago</h2>
-          <p className="text-muted-foreground text-sm">
+          <Badge variant="outline" className={statusClass}>
+            {statusLabel}
+          </Badge>
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && (
+        <>
+          <p className="text-muted-foreground text-sm mt-1">
             Configura tus credenciales para generar links de suscripcion de alumnos.
           </p>
-        </div>
-        <Badge variant="outline" className={statusClass}>
-          {statusLabel}
-        </Badge>
-      </div>
 
-      <div className="mt-3 space-y-1 text-sm">
-        <p className="text-muted-foreground">
-          MP User ID: <span className="text-foreground">{account?.mp_user_id ?? "-"}</span>
-        </p>
-        <p className="text-muted-foreground">
-          Access Token guardado:{" "}
-          <span className="text-foreground">{account?.has_access_token ? "Si" : "No"}</span>
-        </p>
-        <p className="text-muted-foreground">
-          Firma secreta (webhook):{" "}
-          <span className="text-foreground">{account?.has_webhook_secret ? "Configurada" : "No configurada"}</span>
-        </p>
-      </div>
+          <div className="mt-3 space-y-1 text-sm">
+            <p className="text-muted-foreground">
+              MP User ID: <span className="text-foreground">{account?.mp_user_id ?? "-"}</span>
+            </p>
+            <p className="text-muted-foreground">
+              Access Token guardado:{" "}
+              <span className="text-foreground">{account?.has_access_token ? "Si" : "No"}</span>
+            </p>
+            <p className="text-muted-foreground">
+              Firma secreta (webhook):{" "}
+              <span className="text-foreground">{account?.has_webhook_secret ? "Configurada" : "No configurada"}</span>
+            </p>
+          </div>
 
-      <form onSubmit={handleSubmit} className="mt-4 grid gap-3 md:grid-cols-2">
-        <div className="space-y-1 md:col-span-2">
-          <label className="text-sm font-medium" htmlFor="mp-access-token">
-            Access Token (obligatorio)
-          </label>
-          <Input
-            id="mp-access-token"
-            type="password"
-            placeholder="APP_USR-..."
-            value={accessToken}
-            onChange={(event) => setAccessToken(event.target.value)}
-            required
-            autoComplete="off"
-          />
-        </div>
-        <div className="space-y-1 md:col-span-2">
-          <label className="text-sm font-medium" htmlFor="mp-public-key">
-            Public Key (opcional)
-          </label>
-          <Input
-            id="mp-public-key"
-            placeholder="APP_USR-..."
-            value={publicKey}
-            onChange={(event) => setPublicKey(event.target.value)}
-            autoComplete="off"
-          />
-        </div>
-        <div className="space-y-1 md:col-span-2">
-          <label className="text-sm font-medium" htmlFor="mp-webhook-secret">
-            Firma secreta del webhook (recomendado)
-          </label>
-          <Input
-            id="mp-webhook-secret"
-            type="password"
-            placeholder="Firma secreta de Webhooks en Tu aplicacion"
-            value={webhookSecret}
-            onChange={(event) => setWebhookSecret(event.target.value)}
-            autoComplete="off"
-          />
-          <p className="text-muted-foreground text-xs">
-            Se encuentra en Tus integraciones &gt; Tu app &gt; Webhooks &gt; Configurar notificaciones &gt; Guardar.
-          </p>
-        </div>
-        <div className="md:col-span-2">
-          <Button type="submit" disabled={isPending}>
-            {isPending ? "Guardando..." : "Guardar credenciales"}
-          </Button>
-        </div>
-      </form>
+          <form onSubmit={handleSubmit} className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="space-y-1 md:col-span-2">
+              <label className="text-sm font-medium" htmlFor="mp-access-token">
+                Access Token (obligatorio)
+              </label>
+              <Input
+                id="mp-access-token"
+                type="password"
+                placeholder="APP_USR-..."
+                value={accessToken}
+                onChange={(event) => setAccessToken(event.target.value)}
+                required
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-1 md:col-span-2">
+              <label className="text-sm font-medium" htmlFor="mp-public-key">
+                Public Key (opcional)
+              </label>
+              <Input
+                id="mp-public-key"
+                placeholder="APP_USR-..."
+                value={publicKey}
+                onChange={(event) => setPublicKey(event.target.value)}
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-1 md:col-span-2">
+              <label className="text-sm font-medium" htmlFor="mp-webhook-secret">
+                Firma secreta del webhook (recomendado)
+              </label>
+              <Input
+                id="mp-webhook-secret"
+                type="password"
+                placeholder="Firma secreta de Webhooks en Tu aplicacion"
+                value={webhookSecret}
+                onChange={(event) => setWebhookSecret(event.target.value)}
+                autoComplete="off"
+              />
+              <p className="text-muted-foreground text-xs">
+                Se encuentra en Tus integraciones &gt; Tu app &gt; Webhooks &gt; Configurar notificaciones &gt; Guardar.
+              </p>
+            </div>
+            <div className="md:col-span-2">
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Guardando..." : "Guardar credenciales"}
+              </Button>
+            </div>
+          </form>
+        </>
+      )}
     </section>
   )
 }
