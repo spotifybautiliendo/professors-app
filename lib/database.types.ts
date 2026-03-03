@@ -18,6 +18,7 @@ export type Database = {
           refresh_token: string | null
           token_expires_at: string | null
           public_key: string | null
+          webhook_secret: string | null
           status: "connected" | "disconnected" | "needs_reauth"
           created_at: string
           updated_at: string
@@ -30,6 +31,7 @@ export type Database = {
           refresh_token?: string | null
           token_expires_at?: string | null
           public_key?: string | null
+          webhook_secret?: string | null
           status?: "connected" | "disconnected" | "needs_reauth"
           created_at?: string
           updated_at?: string
@@ -42,10 +44,12 @@ export type Database = {
           refresh_token?: string | null
           token_expires_at?: string | null
           public_key?: string | null
+          webhook_secret?: string | null
           status?: "connected" | "disconnected" | "needs_reauth"
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       payments: {
         Row: {
@@ -93,6 +97,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       plans: {
         Row: {
@@ -134,6 +139,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       import_runs: {
         Row: {
@@ -184,6 +190,7 @@ export type Database = {
           finished_at?: string | null
           created_at?: string
         }
+        Relationships: []
       }
       import_row_errors: {
         Row: {
@@ -216,6 +223,7 @@ export type Database = {
           raw_row?: Json | null
           created_at?: string
         }
+        Relationships: []
       }
       professors: {
         Row: {
@@ -242,6 +250,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       students: {
         Row: {
@@ -277,6 +286,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       student_group_memberships: {
         Row: {
@@ -300,6 +310,7 @@ export type Database = {
           group_id?: string
           created_at?: string
         }
+        Relationships: []
       }
       student_profiles: {
         Row: {
@@ -371,6 +382,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       subscriptions: {
         Row: {
@@ -442,6 +454,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       training_groups: {
         Row: {
@@ -471,6 +484,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
     }
     Views: {
@@ -480,6 +494,9 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
       [_ in never]: never
     }
   }

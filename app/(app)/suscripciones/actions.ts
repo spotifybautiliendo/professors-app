@@ -222,9 +222,7 @@ export async function getSubscriptionsPageData(): Promise<SuscripcionesPageData>
         mp_user_id: mpAccountRes.data.mp_user_id,
         public_key: mpAccountRes.data.public_key,
         has_access_token: Boolean(mpAccountRes.data.access_token),
-        has_webhook_secret: Boolean(
-          (mpAccountRes.data as Record<string, unknown>).webhook_secret
-        ),
+        has_webhook_secret: Boolean(mpAccountRes.data.webhook_secret),
       } satisfies MpAccountLite)
     : null
 

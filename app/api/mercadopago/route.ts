@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
-import type { Database } from "@/lib/database.types"
 import { getPreapproval } from "@/lib/mercadopago/client"
 import {
   parseIsoToDate,
@@ -27,7 +26,7 @@ function createServiceClient() {
     return null
   }
 
-  return createSupabaseClient<Database>(supabaseUrl, serviceRoleKey, {
+  return createSupabaseClient(supabaseUrl, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
@@ -59,13 +58,6 @@ export async function POST(request: NextRequest) {
 
     // --- Busqueda optimizada de la cuenta MP ---
 
-    type MatchedAccount = {
-      id: string
-      professor_id: string
-      access_token: string | null
-      webhook_secret: string | null
-    }
-
     // Paso 1: Si ya existe la suscripcion, obtener mp_account_id directo
     const { data: existingSub } = await supabase
       .from("subscriptions")
@@ -74,7 +66,12 @@ export async function POST(request: NextRequest) {
       .maybeSingle()
 
     let matchedPreapproval: Awaited<ReturnType<typeof getPreapproval>> | null = null
-    let matchedAccount: MatchedAccount | null = null
+    let matchedAccount: {
+      id: string
+      professor_id: string
+      access_token: string | null
+      webhook_secret: string | null
+    } | null = null
 
     if (existingSub?.mp_account_id) {
       const { data: account } = await supabase
@@ -87,7 +84,7 @@ export async function POST(request: NextRequest) {
       if (account?.access_token) {
         try {
           matchedPreapproval = await getPreapproval(account.access_token, preapprovalId)
-          matchedAccount = account as MatchedAccount
+          matchedAccount = account
         } catch {
           console.warn("[MP webhook] Cuenta vinculada no pudo acceder al preapproval, buscando alternativas")
         }
@@ -115,7 +112,7 @@ export async function POST(request: NextRequest) {
         if (!account.access_token) continue
         try {
           matchedPreapproval = await getPreapproval(account.access_token, preapprovalId)
-          matchedAccount = account as MatchedAccount
+          matchedAccount = account
           break
         } catch {
           continue
