@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { createClient } from "@/lib/supabase/server"
-import { createPreapproval, validateMercadoPagoAccessToken } from "@/lib/mercadopago/client"
+import { createPreapproval, getPreapproval, validateMercadoPagoAccessToken } from "@/lib/mercadopago/client"
 import { parseIsoToDate, mapPreapprovalStatusToSubscriptionStatus } from "@/lib/mercadopago/utils"
 import type {
   CreateStudentSubscriptionInput,
@@ -508,4 +508,64 @@ export async function createStudentSubscription(input: CreateStudentSubscription
     message: "Suscripcion creada. Comparte el link de pago con el alumno.",
     mpSubscriptionId,
   }
+}
+
+export async function syncSubscriptionStatus(subscriptionId: string) {
+  if (!subscriptionId) {
+    throw new Error("Suscripcion no encontrada")
+  }
+
+  const { supabase, user } = await getAuthenticatedUser()
+
+  const { data: sub, error: subError } = await supabase
+    .from("subscriptions")
+    .select("id, mp_subscription_id, mp_account_id, status")
+    .eq("id", subscriptionId)
+    .eq("professor_id", user.id)
+    .maybeSingle()
+
+  if (subError || !sub) {
+    throw new Error("Suscripcion no encontrada")
+  }
+
+  if (!sub.mp_account_id) {
+    throw new Error("Suscripcion sin cuenta de Mercado Pago vinculada")
+  }
+
+  const { data: mpAccount } = await supabase
+    .from("mp_accounts")
+    .select("access_token")
+    .eq("id", sub.mp_account_id)
+    .eq("professor_id", user.id)
+    .maybeSingle()
+
+  if (!mpAccount?.access_token) {
+    throw new Error("No se pudo acceder a las credenciales de Mercado Pago")
+  }
+
+  const preapproval = await getPreapproval(mpAccount.access_token, sub.mp_subscription_id)
+  const newStatus = mapPreapprovalStatusToSubscriptionStatus(preapproval.status)
+  const nextBillingDate = parseIsoToDate(preapproval.next_payment_date)
+
+  if (newStatus === sub.status) {
+    return { ok: true, status: newStatus, message: `Estado ya actualizado: ${newStatus}` }
+  }
+
+  const { error: updateError } = await supabase
+    .from("subscriptions")
+    .update({
+      status: newStatus,
+      next_billing_date: nextBillingDate,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", sub.id)
+
+  if (updateError) {
+    throw new Error(`No se pudo actualizar: ${updateError.message}`)
+  }
+
+  revalidatePath("/suscripciones")
+  revalidatePath("/dashboard")
+
+  return { ok: true, status: newStatus, message: `Estado sincronizado: ${newStatus}` }
 }

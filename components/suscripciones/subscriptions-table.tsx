@@ -1,6 +1,9 @@
 "use client"
 
+import { useState, useTransition } from "react"
+import { RefreshCw } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Table,
   TableBody,
@@ -13,6 +16,7 @@ import type { StudentSubscription } from "@/lib/types/subscription"
 
 type SubscriptionsTableProps = {
   subscriptions: StudentSubscription[]
+  onSync: (subscriptionId: string) => Promise<void>
 }
 
 function formatDate(value: string | null | undefined): string {
@@ -51,7 +55,25 @@ function statusLabel(status: StudentSubscription["status"]): string {
   return "Expirada"
 }
 
-export function SubscriptionsTable({ subscriptions }: SubscriptionsTableProps) {
+function SyncButton({ subscriptionId, onSync }: { subscriptionId: string; onSync: (id: string) => Promise<void> }) {
+  const [isPending, startTransition] = useTransition()
+
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      className="h-7 w-7 p-0"
+      title="Sincronizar estado con Mercado Pago"
+      disabled={isPending}
+      onClick={() => startTransition(() => onSync(subscriptionId))}
+    >
+      <RefreshCw className={`h-3.5 w-3.5 ${isPending ? "animate-spin" : ""}`} />
+    </Button>
+  )
+}
+
+export function SubscriptionsTable({ subscriptions, onSync }: SubscriptionsTableProps) {
   return (
     <section className="rounded-xl border bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
@@ -73,12 +95,13 @@ export function SubscriptionsTable({ subscriptions }: SubscriptionsTableProps) {
             <TableHead>MP Subscription ID</TableHead>
             <TableHead>Proximo cobro</TableHead>
             <TableHead>Creada</TableHead>
+            <TableHead className="w-10"></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {subscriptions.length === 0 && (
             <TableRow>
-              <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
+              <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">
                 Aun no hay suscripciones creadas.
               </TableCell>
             </TableRow>
@@ -103,6 +126,9 @@ export function SubscriptionsTable({ subscriptions }: SubscriptionsTableProps) {
               </TableCell>
               <TableCell>{formatDate(subscription.next_billing_date)}</TableCell>
               <TableCell>{formatDate(subscription.created_at)}</TableCell>
+              <TableCell>
+                <SyncButton subscriptionId={subscription.id} onSync={onSync} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -110,4 +136,3 @@ export function SubscriptionsTable({ subscriptions }: SubscriptionsTableProps) {
     </section>
   )
 }
-

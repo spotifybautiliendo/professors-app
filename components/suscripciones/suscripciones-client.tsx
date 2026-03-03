@@ -6,6 +6,7 @@ import {
   saveMpCredentials,
   createPlan,
   togglePlanActive,
+  syncSubscriptionStatus,
 } from "@/app/(app)/suscripciones/actions"
 import { Button } from "@/components/ui/button"
 import { CreateSubscriptionForm } from "@/components/suscripciones/create-subscription-form"
@@ -97,6 +98,18 @@ export function SuscripcionesClient({
     }
   }
 
+  async function handleSync(subscriptionId: string) {
+    try {
+      const result = await syncSubscriptionStatus(subscriptionId)
+      setFeedback({ type: "success", message: result.message })
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        message: error instanceof Error ? error.message : "No se pudo sincronizar",
+      })
+    }
+  }
+
   function copyCheckoutUrl() {
     if (!checkoutData?.url) return
     startCopyTransition(async () => {
@@ -166,7 +179,7 @@ export function SuscripcionesClient({
         onCreate={handleCreateSubscription}
       />
 
-      <SubscriptionsTable subscriptions={subscriptions} />
+      <SubscriptionsTable subscriptions={subscriptions} onSync={handleSync} />
     </div>
   )
 }
