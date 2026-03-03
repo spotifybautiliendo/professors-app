@@ -5,8 +5,11 @@ import {
   CalendarClock,
   CreditCard,
   DollarSign,
+  HeartPulse,
+  Shield,
   UserPlus,
   Users,
+  Zap,
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import { Badge } from "@/components/ui/badge"
@@ -28,7 +31,32 @@ type MonthRevenue = {
 type StudentLite = {
   id: string
   full_name: string
-  status: "active" | "inactive"
+  status: "active" | "inactive" | "paused"
+}
+
+type StudentProfileLiteDashboard = {
+  student_id: string
+  level: "A1" | "A2" | "A3" | "B" | "C" | null
+  has_risk: boolean
+  injury_active: boolean
+  ergometry_date: string | null
+  fp_completed: boolean
+  parq_completed: boolean
+  cc_completed: boolean
+  dni: string | null
+  birth_date: string | null
+  emergency_contact_phone: string | null
+}
+
+type TrainingGroupLiteDashboard = {
+  id: string
+  name: string
+  active: boolean
+}
+
+type StudentGroupMembershipLiteDashboard = {
+  student_id: string
+  group_id: string
 }
 
 type SubscriptionLite = {
@@ -57,6 +85,54 @@ type DashboardSearchParams = {
   demo?: string | string[]
 }
 
+type ErgometryStatus = "ok" | "soon" | "expired" | "missing"
+
+type LevelKey = "A1" | "A2" | "A3" | "B" | "C"
+
+const LEVELS: LevelKey[] = ["A1", "A2", "A3", "B", "C"]
+
+function isMissingTableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false
+
+  const maybeError = error as { code?: string; message?: string }
+  const code = maybeError.code ?? ""
+  const message = maybeError.message?.toLowerCase() ?? ""
+
+  return (
+    code === "42P01" ||
+    code === "PGRST205" ||
+    message.includes("does not exist") ||
+    message.includes("schema cache")
+  )
+}
+
+function parseDateOnly(value: string | null | undefined): Date | null {
+  if (!value) return null
+  const date = new Date(`${value}T00:00:00Z`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function computeErgometryStatus(
+  dateValue: string | null,
+  now: Date,
+  validityMonths = 12,
+  soonThresholdDays = 30
+): ErgometryStatus {
+  const baseDate = parseDateOnly(dateValue)
+  if (!baseDate) return "missing"
+
+  const expiresAt = new Date(baseDate)
+  expiresAt.setUTCMonth(expiresAt.getUTCMonth() + validityMonths)
+
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  const soonLimit = new Date(today)
+  soonLimit.setUTCDate(soonLimit.getUTCDate() + soonThresholdDays)
+
+  if (expiresAt < today) return "expired"
+  if (expiresAt <= soonLimit) return "soon"
+  return "ok"
+}
+
 function getMockDashboardData(now: Date) {
   const toISODate = (daysFromNow: number) =>
     new Date(now.getTime() + daysFromNow * 24 * 60 * 60 * 1000)
@@ -71,9 +147,91 @@ function getMockDashboardData(now: Date) {
     { id: "s3", full_name: "Camila Lopez", status: "active" },
     { id: "s4", full_name: "Tomas Ruiz", status: "active" },
     { id: "s5", full_name: "Valentina Diaz", status: "active" },
-    { id: "s6", full_name: "Lucio Sosa", status: "active" },
+    { id: "s6", full_name: "Lucio Sosa", status: "paused" },
     { id: "s7", full_name: "Julieta Romero", status: "inactive" },
     { id: "s8", full_name: "Mateo Vega", status: "inactive" },
+  ]
+
+  const studentProfiles: StudentProfileLiteDashboard[] = [
+    {
+      student_id: "s1",
+      level: "A2",
+      has_risk: false,
+      injury_active: false,
+      ergometry_date: toISODate(-120),
+      fp_completed: true,
+      parq_completed: true,
+      cc_completed: true,
+      dni: "30111222",
+      birth_date: "1990-02-15",
+      emergency_contact_phone: "3515000001",
+    },
+    {
+      student_id: "s2",
+      level: "B",
+      has_risk: true,
+      injury_active: false,
+      ergometry_date: toISODate(-390),
+      fp_completed: true,
+      parq_completed: false,
+      cc_completed: true,
+      dni: "29999111",
+      birth_date: "1989-07-20",
+      emergency_contact_phone: "3515000002",
+    },
+    {
+      student_id: "s3",
+      level: "C",
+      has_risk: true,
+      injury_active: true,
+      ergometry_date: toISODate(-350),
+      fp_completed: true,
+      parq_completed: true,
+      cc_completed: false,
+      dni: null,
+      birth_date: "1997-08-01",
+      emergency_contact_phone: "3515000003",
+    },
+    {
+      student_id: "s4",
+      level: null,
+      has_risk: false,
+      injury_active: false,
+      ergometry_date: null,
+      fp_completed: false,
+      parq_completed: false,
+      cc_completed: false,
+      dni: null,
+      birth_date: null,
+      emergency_contact_phone: null,
+    },
+    {
+      student_id: "s5",
+      level: "A3",
+      has_risk: false,
+      injury_active: false,
+      ergometry_date: toISODate(-200),
+      fp_completed: true,
+      parq_completed: true,
+      cc_completed: true,
+      dni: "33444555",
+      birth_date: "1998-11-09",
+      emergency_contact_phone: "3515000005",
+    },
+  ]
+
+  const groups: TrainingGroupLiteDashboard[] = [
+    { id: "g1", name: "Kempes tarde", active: true },
+    { id: "g2", name: "Kempes manana", active: true },
+    { id: "g3", name: "La calera", active: true },
+  ]
+
+  const memberships: StudentGroupMembershipLiteDashboard[] = [
+    { student_id: "s1", group_id: "g1" },
+    { student_id: "s2", group_id: "g1" },
+    { student_id: "s3", group_id: "g2" },
+    { student_id: "s4", group_id: "g2" },
+    { student_id: "s5", group_id: "g3" },
   ]
 
   const subscriptions: SubscriptionLite[] = [
@@ -154,6 +312,9 @@ function getMockDashboardData(now: Date) {
 
   return {
     students,
+    studentProfiles,
+    groups,
+    memberships,
     subscriptions,
     chartPayments,
     recentPayments,
@@ -176,6 +337,10 @@ function formatDate(dateIsoOrDate: string | null) {
     month: "2-digit",
     year: "numeric",
   }).format(new Date(dateIsoOrDate))
+}
+
+function formatPercent(value: number) {
+  return `${Math.round(value)}%`
 }
 
 export default async function DashboardPage({
@@ -207,6 +372,9 @@ export default async function DashboardPage({
   )
 
   let students: StudentLite[] = []
+  let studentProfiles: StudentProfileLiteDashboard[] = []
+  let groups: TrainingGroupLiteDashboard[] = []
+  let memberships: StudentGroupMembershipLiteDashboard[] = []
   let subscriptions: SubscriptionLite[] = []
   let chartPayments: PaymentChartLite[] = []
   let recentPayments: PaymentRecentLite[] = []
@@ -215,16 +383,44 @@ export default async function DashboardPage({
   if (demoMode) {
     const mock = getMockDashboardData(now)
     students = mock.students
+    studentProfiles = mock.studentProfiles
+    groups = mock.groups
+    memberships = mock.memberships
     subscriptions = mock.subscriptions
     chartPayments = mock.chartPayments
     recentPayments = mock.recentPayments
     mpStatus = mock.mpStatus
   } else {
-    const [studentsRes, subscriptionsRes, mpAccountRes, chartPaymentsRes, recentPaymentsRes] =
+    const [
+      studentsRes,
+      profilesRes,
+      groupsRes,
+      membershipsRes,
+      subscriptionsRes,
+      mpAccountRes,
+      chartPaymentsRes,
+      recentPaymentsRes,
+    ] =
       await Promise.all([
         supabase
           .from("students")
           .select("id, full_name, status")
+          .eq("professor_id", user.id),
+        supabase
+          .from("student_profiles")
+          .select(
+            "student_id, level, has_risk, injury_active, ergometry_date, fp_completed, parq_completed, cc_completed, dni, birth_date, emergency_contact_phone"
+          )
+          .eq("professor_id", user.id),
+        supabase
+          .from("training_groups")
+          .select("id, name, active")
+          .eq("professor_id", user.id)
+          .eq("active", true)
+          .order("name", { ascending: true }),
+        supabase
+          .from("student_group_memberships")
+          .select("student_id, group_id")
           .eq("professor_id", user.id),
         supabase
           .from("subscriptions")
@@ -250,7 +446,33 @@ export default async function DashboardPage({
           .limit(8),
       ])
 
+    if (studentsRes.error) {
+      throw new Error(`Error cargando alumnos: ${studentsRes.error.message}`)
+    }
+    if (subscriptionsRes.error) {
+      throw new Error(`Error cargando suscripciones: ${subscriptionsRes.error.message}`)
+    }
+    if (chartPaymentsRes.error) {
+      throw new Error(`Error cargando pagos historicos: ${chartPaymentsRes.error.message}`)
+    }
+    if (recentPaymentsRes.error) {
+      throw new Error(`Error cargando actividad reciente: ${recentPaymentsRes.error.message}`)
+    }
+
+    if (profilesRes.error && !isMissingTableError(profilesRes.error)) {
+      throw new Error(`Error cargando perfiles de alumnos: ${profilesRes.error.message}`)
+    }
+    if (groupsRes.error && !isMissingTableError(groupsRes.error)) {
+      throw new Error(`Error cargando grupos: ${groupsRes.error.message}`)
+    }
+    if (membershipsRes.error && !isMissingTableError(membershipsRes.error)) {
+      throw new Error(`Error cargando miembros de grupos: ${membershipsRes.error.message}`)
+    }
+
     students = (studentsRes.data ?? []) as StudentLite[]
+    studentProfiles = (profilesRes.data ?? []) as StudentProfileLiteDashboard[]
+    groups = (groupsRes.data ?? []) as TrainingGroupLiteDashboard[]
+    memberships = (membershipsRes.data ?? []) as StudentGroupMembershipLiteDashboard[]
     subscriptions = (subscriptionsRes.data ?? []) as SubscriptionLite[]
     chartPayments = (chartPaymentsRes.data ?? []) as PaymentChartLite[]
     recentPayments = (recentPaymentsRes.data ?? []) as PaymentRecentLite[]
@@ -259,14 +481,21 @@ export default async function DashboardPage({
       "disconnected"
   }
 
-  const studentsById = new Map(students.map((s) => [s.id, s.full_name]))
-  const activeStudents = students.filter((s) => s.status === "active").length
-  const inactiveStudents = students.filter((s) => s.status === "inactive").length
-  const activeSubscriptions = subscriptions.filter(
-    (s) => s.status === "active"
-  ).length
+  const studentsById = new Map(students.map((student) => [student.id, student.full_name]))
+  const profilesByStudentId = new Map(studentProfiles.map((profile) => [profile.student_id, profile]))
+  const activeStudentsList = students.filter((student) => student.status === "active")
+  const activeStudentIds = new Set(activeStudentsList.map((student) => student.id))
+
+  const activeProfiles = activeStudentsList
+    .map((student) => profilesByStudentId.get(student.id) ?? null)
+    .filter((profile): profile is StudentProfileLiteDashboard => Boolean(profile))
+
+  const activeStudents = activeStudentsList.length
+  const inactiveStudents = students.filter((student) => student.status === "inactive").length
+  const pausedStudents = students.filter((student) => student.status === "paused").length
+  const activeSubscriptions = subscriptions.filter((subscription) => subscription.status === "active").length
   const pendingSubscriptions = subscriptions.filter(
-    (s) => s.status === "pending" || s.status === "paused"
+    (subscription) => subscription.status === "pending" || subscription.status === "paused"
   ).length
 
   const monthFormatter = new Intl.DateTimeFormat("es-AR", { month: "short" })
@@ -309,19 +538,19 @@ export default async function DashboardPage({
     cancelled: 0,
     expired: 0,
   }
-  for (const sub of subscriptions) {
-    if (sub.status in subscriptionStatusCounts) {
-      subscriptionStatusCounts[sub.status as keyof typeof subscriptionStatusCounts] += 1
+  for (const subscription of subscriptions) {
+    if (subscription.status in subscriptionStatusCounts) {
+      subscriptionStatusCounts[subscription.status as keyof typeof subscriptionStatusCounts] += 1
     }
   }
 
   const activeSubscriptionStudents = new Set(
     subscriptions
-      .filter((s) => s.status === "active" && s.student_id)
-      .map((s) => s.student_id as string)
+      .filter((subscription) => subscription.status === "active" && subscription.student_id)
+      .map((subscription) => subscription.student_id as string)
   )
-  const studentsWithoutActiveSubscription = students.filter(
-    (s) => s.status === "active" && !activeSubscriptionStudents.has(s.id)
+  const studentsWithoutActiveSubscription = activeStudentsList.filter(
+    (student) => !activeSubscriptionStudents.has(student.id)
   ).length
 
   const today = new Date().toISOString().slice(0, 10)
@@ -329,12 +558,110 @@ export default async function DashboardPage({
     .toISOString()
     .slice(0, 10)
   const upcomingBillings = subscriptions.filter(
-    (s) =>
-      !!s.next_billing_date &&
-      s.next_billing_date >= today &&
-      s.next_billing_date <= plus7d &&
-      (s.status === "active" || s.status === "pending")
+    (subscription) =>
+      !!subscription.next_billing_date &&
+      subscription.next_billing_date >= today &&
+      subscription.next_billing_date <= plus7d &&
+      (subscription.status === "active" || subscription.status === "pending")
   ).length
+
+  const ergometryCounts = {
+    ok: 0,
+    soon: 0,
+    expired: 0,
+    missing: 0,
+  }
+
+  const evaluationCounts = {
+    fp: 0,
+    parq: 0,
+    cc: 0,
+  }
+
+  let riskStudents = 0
+  let injuryActiveStudents = 0
+  let incompleteProfileStudents = 0
+
+  const levelCounts: Record<LevelKey, number> = {
+    A1: 0,
+    A2: 0,
+    A3: 0,
+    B: 0,
+    C: 0,
+  }
+  let withoutLevel = 0
+
+  const riskByLevel = LEVELS.map((level) => ({
+    level,
+    total: 0,
+    risk: 0,
+    injury: 0,
+  }))
+
+  for (const student of activeStudentsList) {
+    const profile = profilesByStudentId.get(student.id)
+
+    if (!profile) {
+      ergometryCounts.missing += 1
+      incompleteProfileStudents += 1
+      withoutLevel += 1
+      continue
+    }
+
+    const ergoStatus = computeErgometryStatus(profile.ergometry_date, now)
+    ergometryCounts[ergoStatus] += 1
+
+    if (profile.has_risk) riskStudents += 1
+    if (profile.injury_active) injuryActiveStudents += 1
+    if (profile.fp_completed) evaluationCounts.fp += 1
+    if (profile.parq_completed) evaluationCounts.parq += 1
+    if (profile.cc_completed) evaluationCounts.cc += 1
+
+    const hasIncompleteFields =
+      !profile.dni ||
+      !profile.birth_date ||
+      !profile.emergency_contact_phone ||
+      !profile.ergometry_date ||
+      !profile.level
+
+    if (hasIncompleteFields) {
+      incompleteProfileStudents += 1
+    }
+
+    if (profile.level) {
+      levelCounts[profile.level] += 1
+      const levelEntry = riskByLevel.find((item) => item.level === profile.level)
+      if (levelEntry) {
+        levelEntry.total += 1
+        if (profile.has_risk) levelEntry.risk += 1
+        if (profile.injury_active) levelEntry.injury += 1
+      }
+    } else {
+      withoutLevel += 1
+    }
+  }
+
+  const activeProfileCount = activeProfiles.length
+  const evalFpPct = activeProfileCount > 0 ? (evaluationCounts.fp / activeProfileCount) * 100 : 0
+  const evalParqPct = activeProfileCount > 0 ? (evaluationCounts.parq / activeProfileCount) * 100 : 0
+  const evalCcPct = activeProfileCount > 0 ? (evaluationCounts.cc / activeProfileCount) * 100 : 0
+
+  const groupIds = new Set(groups.map((group) => group.id))
+  const groupCountsMap = new Map(groups.map((group) => [group.id, 0]))
+
+  for (const membership of memberships) {
+    if (!activeStudentIds.has(membership.student_id)) continue
+    if (!groupIds.has(membership.group_id)) continue
+    groupCountsMap.set(membership.group_id, (groupCountsMap.get(membership.group_id) ?? 0) + 1)
+  }
+
+  const groupsWithCounts = groups
+    .map((group) => {
+      const count = groupCountsMap.get(group.id) ?? 0
+      const pct = activeStudents > 0 ? (count / activeStudents) * 100 : 0
+      return { ...group, count, pct }
+    })
+    .sort((a, b) => b.count - a.count)
 
   const alerts = [
     mpStatus !== "connected"
@@ -345,6 +672,24 @@ export default async function DashboardPage({
       : null,
     studentsWithoutActiveSubscription > 0
       ? `Hay ${studentsWithoutActiveSubscription} alumnos activos sin suscripcion activa.`
+      : null,
+    riskStudents > 0
+      ? `Hay ${riskStudents} alumnos activos con factor de riesgo reportado.`
+      : null,
+    injuryActiveStudents > 0
+      ? `Hay ${injuryActiveStudents} alumnos con lesion activa.`
+      : null,
+    incompleteProfileStudents > 0
+      ? `Hay ${incompleteProfileStudents} fichas de alumno incompletas para revisar.`
+      : null,
+    ergometryCounts.expired > 0
+      ? `Hay ${ergometryCounts.expired} ergometrias vencidas.`
+      : null,
+    ergometryCounts.soon > 0
+      ? `Hay ${ergometryCounts.soon} ergometrias por vencer en 30 dias.`
+      : null,
+    ergometryCounts.missing > 0
+      ? `Hay ${ergometryCounts.missing} alumnos sin fecha de ergometria cargada.`
       : null,
   ].filter(Boolean) as string[]
 
@@ -363,7 +708,7 @@ export default async function DashboardPage({
         <div>
           <h1 className="text-2xl font-bold">Dashboard</h1>
           <p className="text-muted-foreground text-sm">
-            Vista general de alumnos, cobros y suscripciones.
+            Vista general de alumnos, grupos, salud y suscripciones.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -407,7 +752,7 @@ export default async function DashboardPage({
           </div>
           <p className="mt-2 text-2xl font-semibold">{activeStudents}</p>
           <p className="text-muted-foreground text-xs">
-            {inactiveStudents} inactivos
+            {inactiveStudents} inactivos · {pausedStudents} pausados
           </p>
         </div>
         <div className="rounded-xl border bg-linear-to-br from-orange-50/80 to-background p-4">
@@ -437,6 +782,135 @@ export default async function DashboardPage({
           </div>
           <p className="mt-2 text-2xl font-semibold">{upcomingBillings}</p>
           <p className="text-muted-foreground text-xs">Suscripciones activas/pending</p>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-xl border bg-linear-to-br from-orange-50/70 to-background p-4">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            Con riesgo
+          </div>
+          <p className="mt-2 text-2xl font-semibold">{riskStudents}</p>
+          <p className="text-muted-foreground text-xs">
+            {activeStudents > 0 ? formatPercent((riskStudents / activeStudents) * 100) : "0%"} de activos
+          </p>
+        </div>
+        <div className="rounded-xl border bg-linear-to-br from-orange-50/70 to-background p-4">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <HeartPulse className="h-4 w-4 text-emerald-600" />
+            Ergometria vigente
+          </div>
+          <p className="mt-2 text-2xl font-semibold">{ergometryCounts.ok}</p>
+          <p className="text-muted-foreground text-xs">
+            {ergometryCounts.soon} por vencer · {ergometryCounts.expired} vencidas
+          </p>
+        </div>
+        <div className="rounded-xl border bg-linear-to-br from-orange-50/70 to-background p-4">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <Zap className="h-4 w-4 text-red-600" />
+            Lesiones activas
+          </div>
+          <p className="mt-2 text-2xl font-semibold">{injuryActiveStudents}</p>
+          <p className="text-muted-foreground text-xs">Alumnos con bandera de lesion activa</p>
+        </div>
+        <div className="rounded-xl border bg-linear-to-br from-orange-50/70 to-background p-4">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <Shield className="h-4 w-4 text-rose-600" />
+            Fichas incompletas
+          </div>
+          <p className="mt-2 text-2xl font-semibold">{incompleteProfileStudents}</p>
+          <p className="text-muted-foreground text-xs">
+            DNI, nivel, fecha nac, contacto o ergometria faltante
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="rounded-xl border p-4">
+          <h2 className="text-base font-semibold">Alumnos por nivel</h2>
+          <p className="text-muted-foreground mb-3 text-sm">Distribucion de exigencia en alumnos activos.</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {LEVELS.map((level) => (
+              <div key={level} className="rounded-lg border bg-muted/40 px-3 py-2">
+                <p className="text-xs text-muted-foreground">Nivel {level}</p>
+                <p className="text-lg font-semibold">{levelCounts[level]}</p>
+              </div>
+            ))}
+            <div className="rounded-lg border bg-muted/40 px-3 py-2">
+              <p className="text-xs text-muted-foreground">Sin nivel</p>
+              <p className="text-lg font-semibold">{withoutLevel}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border p-4">
+          <h2 className="text-base font-semibold">Alumnos por grupo</h2>
+          <p className="text-muted-foreground mb-3 text-sm">Participacion de alumnos activos por grupo.</p>
+          <div className="space-y-3">
+            {groupsWithCounts.length > 0 ? (
+              groupsWithCounts.map((group) => (
+                <div key={group.id} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="truncate">{group.name}</span>
+                    <span className="text-muted-foreground">{group.count}</span>
+                  </div>
+                  <div className="bg-muted h-2 rounded-full">
+                    <div className="h-2 rounded-full bg-orange-500" style={{ width: `${group.pct}%` }} />
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="text-muted-foreground text-sm">No hay grupos activos creados.</p>
+            )}
+          </div>
+          <div className="mt-3">
+            <Button asChild size="sm" variant="ghost" className="px-0 text-orange-700 hover:text-orange-800">
+              <Link href="/grupos">Gestionar grupos</Link>
+            </Button>
+          </div>
+        </div>
+
+        <div className="rounded-xl border p-4">
+          <h2 className="text-base font-semibold">Estado evaluaciones</h2>
+          <p className="text-muted-foreground mb-3 text-sm">Completitud en alumnos activos con perfil.</p>
+          <div className="space-y-3">
+            {[
+              { label: "FP completo", value: evaluationCounts.fp, pct: evalFpPct },
+              { label: "PAR-Q completo", value: evaluationCounts.parq, pct: evalParqPct },
+              { label: "CC completo", value: evaluationCounts.cc, pct: evalCcPct },
+            ].map((item) => (
+              <div key={item.label} className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span>{item.label}</span>
+                  <span className="text-muted-foreground">
+                    {item.value}/{activeProfileCount}
+                  </span>
+                </div>
+                <div className="bg-muted h-2 rounded-full">
+                  <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${item.pct}%` }} />
+                </div>
+              </div>
+            ))}
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <div className="rounded-md border bg-muted/40 px-2 py-1 text-xs">
+                <span className="text-muted-foreground">Ergo vigente</span>
+                <p className="font-semibold">{ergometryCounts.ok}</p>
+              </div>
+              <div className="rounded-md border bg-muted/40 px-2 py-1 text-xs">
+                <span className="text-muted-foreground">Ergo por vencer</span>
+                <p className="font-semibold">{ergometryCounts.soon}</p>
+              </div>
+              <div className="rounded-md border bg-muted/40 px-2 py-1 text-xs">
+                <span className="text-muted-foreground">Ergo vencida</span>
+                <p className="font-semibold">{ergometryCounts.expired}</p>
+              </div>
+              <div className="rounded-md border bg-muted/40 px-2 py-1 text-xs">
+                <span className="text-muted-foreground">Sin dato</span>
+                <p className="font-semibold">{ergometryCounts.missing}</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -552,8 +1026,39 @@ export default async function DashboardPage({
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <div className="rounded-xl border p-4 xl:col-span-2">
+      <div className="grid gap-4 xl:grid-cols-2">
+        <div className="rounded-xl border p-4">
+          <h2 className="text-base font-semibold">Riesgo y lesiones por nivel</h2>
+          <p className="text-muted-foreground mb-3 text-sm">
+            Porcentaje de alumnos con riesgo y lesion activa dentro de cada nivel.
+          </p>
+          <div className="space-y-3">
+            {riskByLevel.map((item) => {
+              const riskPct = item.total > 0 ? (item.risk / item.total) * 100 : 0
+              const injuryPct = item.total > 0 ? (item.injury / item.total) * 100 : 0
+              return (
+                <div key={item.level} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-sm">
+                    <span>Nivel {item.level}</span>
+                    <span className="text-muted-foreground">{item.total} alumnos</span>
+                  </div>
+                  <div className="bg-muted h-2 rounded-full">
+                    <div className="h-2 rounded-full bg-amber-500" style={{ width: `${riskPct}%` }} />
+                  </div>
+                  <div className="bg-muted h-2 rounded-full">
+                    <div className="h-2 rounded-full bg-red-500" style={{ width: `${injuryPct}%` }} />
+                  </div>
+                  <div className="text-muted-foreground flex justify-between text-xs">
+                    <span>Riesgo {formatPercent(riskPct)}</span>
+                    <span>Lesion {formatPercent(injuryPct)}</span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-xl border p-4">
           <h2 className="text-base font-semibold">Actividad reciente de cobros</h2>
           <p className="text-muted-foreground mb-3 text-sm">
             Ultimos eventos registrados en pagos.
@@ -604,26 +1109,26 @@ export default async function DashboardPage({
             </TableBody>
           </Table>
         </div>
+      </div>
 
-        <div className="rounded-xl border p-4">
-          <h2 className="text-base font-semibold">Alertas</h2>
-          <p className="text-muted-foreground mb-3 text-sm">
-            Situaciones a revisar en el dia.
-          </p>
-          <div className="space-y-2">
-            {alerts.length > 0 ? (
-              alerts.map((alert) => (
-                <div key={alert} className="bg-muted/50 flex items-start gap-2 rounded-md p-3 text-sm">
-                  <AlertTriangle className="text-amber-500 mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{alert}</span>
-                </div>
-              ))
-            ) : (
-              <div className="bg-muted/50 rounded-md p-3 text-sm">
-                Todo en orden por ahora.
+      <div className="rounded-xl border p-4">
+        <h2 className="text-base font-semibold">Alertas</h2>
+        <p className="text-muted-foreground mb-3 text-sm">
+          Situaciones a revisar en el dia.
+        </p>
+        <div className="grid gap-2 md:grid-cols-2">
+          {alerts.length > 0 ? (
+            alerts.map((alert) => (
+              <div key={alert} className="bg-muted/50 flex items-start gap-2 rounded-md p-3 text-sm">
+                <AlertTriangle className="text-amber-500 mt-0.5 h-4 w-4 shrink-0" />
+                <span>{alert}</span>
               </div>
-            )}
-          </div>
+            ))
+          ) : (
+            <div className="bg-muted/50 rounded-md p-3 text-sm">
+              Todo en orden por ahora.
+            </div>
+          )}
         </div>
       </div>
     </div>
