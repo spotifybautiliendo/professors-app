@@ -476,7 +476,7 @@ export async function createStudentSubscription(input: CreateStudentSubscription
       mp_subscription_id: mpSubscriptionId,
       mp_account_id: mpAccount.id,
       status: mapPreapprovalStatusToSubscriptionStatus(preapproval.status),
-      pricing_mode: "adhoc",
+      pricing_mode: "plan",
       plan_snapshot_name: subscriptionReason,
       plan_snapshot_amount: amount,
       plan_snapshot_currency: currency,
